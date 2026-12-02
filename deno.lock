@@ -8,6 +8,7 @@
     "npm:@duckdb/duckdb-wasm@^1.32.0": "1.32.0",
     "npm:@duckdb/node-api@^1.2.1-alpha.17": "1.2.1-alpha.17",
     "npm:@grimlink/eleventy-plugin-lucide-icons@^2.2.4": "2.2.4",
+    "npm:@sindresorhus/slugify@^4.0.1": "4.0.1",
     "npm:clean-css@^5.3.3": "5.3.3",
     "npm:date-fns@^4.4.0": "4.4.0",
     "npm:eleventy-plugin-icons@^4.6.0": "4.6.0",
@@ -135,7 +136,7 @@
         "@11ty/lodash-custom",
         "@11ty/posthtml-urls",
         "@11ty/recursive-copy",
-        "@sindresorhus/slugify",
+        "@sindresorhus/slugify@2.2.1",
         "bcp-47-normalize",
         "debug@4.4.3",
         "dependency-graph@1.0.0",
@@ -934,7 +935,14 @@
     "@sindresorhus/slugify@2.2.1": {
       "integrity": "sha512-MkngSCRZ8JdSOCHRaYd+D01XhvU3Hjy6MGl06zhOk614hp9EOAp5gIkBeQg7wtmxpitU6eAL4kdiRMcJa2dlrw==",
       "dependencies": [
-        "@sindresorhus/transliterate",
+        "@sindresorhus/transliterate@1.6.0",
+        "escape-string-regexp"
+      ]
+    },
+    "@sindresorhus/slugify@4.0.1": {
+      "integrity": "sha512-DsuqdYRMBj9zcLBQ6m0KrkrWi8PuxXcPlO7CEjrhCOZWt8JPEMCuD3LD3FOgET/sHqgOE++xvkZI0HONqFyaug==",
+      "dependencies": [
+        "@sindresorhus/transliterate@3.1.0",
         "escape-string-regexp"
       ]
     },
@@ -943,6 +951,9 @@
       "dependencies": [
         "escape-string-regexp"
       ]
+    },
+    "@sindresorhus/transliterate@3.1.0": {
+      "integrity": "sha512-xSMZIoi9tqXNXNdcJWdvVSiNmFiHnE8PjlV9Yb0I33zX2UrbNooiVpOdAvEjdrYYLLUEnvvqCnm+wTyU12wDng=="
     },
     "@speed-highlight/core@1.2.24": {
       "integrity": "sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw=="
@@ -1288,9 +1299,6 @@
     },
     "css-what@6.2.2": {
       "integrity": "sha512-u/O3vwbptzhMs3L1fQE82ZSLHQQfto5gyZzwteVIEyeaY5Fc7R4dapF/BvRoSYFeqfBk4m0V1Vafq5Pjv25wvA=="
-    },
-    "d3-parliament-chart@0.0.6": {
-      "integrity": "sha512-DwMafcP8H+plwrcxrZ9rxOJJcehEPzV/yt7GBXRjf2qWQ4mFT49hE7v/6qjnRfR8NP4ybMAdX2IL0o/GyUV+yw=="
     },
     "date-fns@4.4.0": {
       "integrity": "sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w=="
@@ -2506,6 +2514,7 @@
         "npm:@duckdb/duckdb-wasm@^1.32.0",
         "npm:@duckdb/node-api@^1.2.1-alpha.17",
         "npm:@grimlink/eleventy-plugin-lucide-icons@^2.2.4",
+        "npm:@sindresorhus/slugify@^4.0.1",
         "npm:clean-css@^5.3.3",
         "npm:date-fns@^4.4.0",
         "npm:eleventy-plugin-icons@^4.6.0",
