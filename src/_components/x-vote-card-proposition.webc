@@ -1,0 +1,21 @@
+<script webc:setup>
+    const suffixOf = (vote) =>
+        vote.dossier_id && vote.document_id
+            ? ` (${vote.dossier_id}/${vote.document_id})`
+            : "";
+</script>
+
+<div class="padded flex-col gap">
+    <!-- TITLE -->
+    <p>
+        <span>
+            <template
+                webc:nokeep
+                @html="highlightWord(vote.title_nl, 'verwerping')"
+            ></template>
+            <span webc:nokeep @text="suffixOf(vote)"></span>
+        </span>
+    </p>
+
+    <x-vote-bar :@vote="vote"></x-vote-bar>
+</div>

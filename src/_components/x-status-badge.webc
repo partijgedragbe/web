@@ -1,0 +1,18 @@
+<span
+    webc:if="status === 'Aangenomen'"
+    class="badge on-positive"
+    data-i18n="passed"
+    >passed</span
+>
+<span
+    webc:if="status === 'Verworpen'"
+    class="badge on-negative"
+    data-i18n="failed"
+    >failed</span
+>
+<span
+    webc:if="status !== 'Verworpen' && status !== 'Aangenomen'"
+    class="badge on-surface capitalize-first"
+    :data-i18n="status"
+    >failed</span
+>

@@ -1,0 +1,65 @@
+---
+layout: page.webc
+permalink: "lobby/"
+sitemap: true
+title: "Lobbyisten"
+description: "Overzicht van geregistreerde lobbyisten actief in het Belgische parlement. Transparantie over belangenvertegenwoordiging en contacten."
+i18nHeader: "lobbyHeader"
+i18nSubheader: "lobbySubheader"
+---
+
+<script webc:setup>
+    const lobbyists = $data.lobby?.lobby || [];
+    const sectors = $data.sectors || {};
+    const sectorByName = $data.lobbyists || {};
+
+    const stats = [
+        { key: "lobbyists", label: "lobbyists", count: lobbyists.length },
+        {
+            key: "sectors",
+            label: "sectors",
+            count: Object.keys(sectors).length,
+        },
+    ];
+
+    // one precomputed row per organisation, so the template stays logic-free
+    const rows = lobbyists.map((member) => {
+        const sector = sectors[sectorByName[member.name]?.sector];
+        return {
+            name: member.name,
+            href: "https://" + member.url,
+            sector: sector ? `${sector.icon} ${sector.name}` : "",
+        };
+    });
+</script>
+
+<section id="lobby">
+    <!-- BENTO -->
+    <div class="bento">
+        <div
+            webc:for="stat of stats"
+            class="card padded flex-col gap-small bento-item-1"
+        >
+            <h2 @text="stat.count"></h2>
+            <p :data-i18n="stat.key" @text="stat.label"></p>
+        </div>
+    </div>
+
+    <h2 class="capitalize-first" data-i18n="allLobyists">Alle lobbyisten</h2>
+
+    <!-- TABLE -->
+    <table>
+        <tr>
+            <th data-i18n="organization">Organisatie</th>
+            <th data-i18n="sector">Sector</th>
+        </tr>
+        <tr webc:for="row of rows">
+            <td>
+                <p><a :href="row.href" target="_blank" @text="row.name"></a></p>
+            </td>
+            <td>
+                <p @text="row.sector"></p>
+            </td>
+        </tr>
+    </table>
+</section>

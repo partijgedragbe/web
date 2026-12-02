@@ -8,9 +8,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fractionColors = JSON.parse(
   fs.readFileSync(path.join(__dirname, "fractionColors.json"), "utf-8"),
 );
-const topics = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "topics.json"), "utf-8"),
-);
 
 const FILES = {
   members: "src/data/members.parquet",
@@ -193,9 +190,9 @@ export default async function () {
         dossierMap.set(d[1], { sessionId: d[0], title: d[3], authors });
         dossierById[d[1]] = {
           authors,
-          document_type: d[8],
-          status: d[9],
-          vote_date: convertDate(d[7]),
+          document_type: d[10],
+          status: d[11],
+          vote_date: convertDate(d[9]),
         };
       });
 
@@ -275,6 +272,7 @@ export default async function () {
           titleFr,
           dossierId,
           documentId,
+          documentType,
         ] = prop;
         const date = meetingDateMap.get(`${sessionId}-${meetingId}`) ?? null;
         const dossier = dossierMap.get(dossierId);
@@ -473,68 +471,11 @@ export default async function () {
         }
         mc.get(fullName)[type]++;
       };
-
-      members.forEach((member) => {
-        const fullName = `${member.first_name} ${member.last_name}`;
-        const countContributions = (items, type) => {
-          (items || []).forEach((item) => {
-            const title = (item.topic_nl || item.title_nl || "").toLowerCase();
-            for (const [topicKey, data] of Object.entries(topics)) {
-              if (data.subtopics) {
-                for (
-                  const [subtopicKey, subKeywords] of Object.entries(
-                    data.subtopics,
-                  )
-                ) {
-                  if (
-                    subKeywords.some((kw) => title.includes(kw.toLowerCase()))
-                  ) {
-                    registerContribution(
-                      subtopicKey,
-                      fullName,
-                      member.fraction,
-                      type,
-                    );
-                  }
-                }
-              }
-              if (
-                data.keywords.some((kw) => title.includes(kw.toLowerCase()))
-              ) {
-                registerContribution(topicKey, fullName, member.fraction, type);
-              }
-            }
-          });
-        };
-        countContributions(member.questions, "questions");
-        countContributions(member.propositions, "propositions");
-      });
-
-      const topContributorsByTopic = Object.fromEntries(
-        Array.from(topicMemberCounts.entries()).map(([topic, mc]) => [
-          topic,
-          Array.from(mc.entries())
-            .sort((a, b) =>
-              (b[1].questions + b[1].propositions) -
-              (a[1].questions + a[1].propositions)
-            )
-            .slice(0, 5)
-            .map(([name, c]) => ({
-              name,
-              fraction: c.fraction,
-              total: c.questions + c.propositions,
-              questions: c.questions,
-              propositions: c.propositions,
-            })),
-        ]),
-      );
-
       return {
         memberCount: session56Members.length,
         members,
         ages: members.map((m) => m.age),
         fractions,
-        topContributorsByTopic,
       };
     },
   });

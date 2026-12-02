@@ -1,0 +1,56 @@
+<script webc:setup>
+    const num = (v) => parseInt(v, 10) || 0;
+    const passedOf = (vote) =>
+        num(vote.yes_count) > num(vote.no_count) + num(vote.abstain_count);
+    const suffixOf = (vote) =>
+        vote.dossier_id && vote.document_id
+            ? ` (${vote.dossier_id}/${vote.document_id})`
+            : "";
+    const detailHref = (vote) =>
+        `https://kamerlens.be/votes/${vote.session_id}${vote.meeting_id}-${vote.vote_id}/`;
+    const isTrue = (v) => v === true || v === "true";
+</script>
+
+<div class="card">
+    <div :id="'vote-' + vote.vote_id" class="card-section">
+        <!-- HEADER: vote outcome -->
+        <div class="flex-row justify-content:space-between align-items:start">
+            <span
+                webc:if="passedOf(vote)"
+                data-i18n="passed"
+                class="category on-positive"
+                >aangenomen</span
+            >
+            <span webc:else data-i18n="failed" class="category on-negative"
+                >verworpen</span
+            >
+        </div>
+
+        <!-- BODY -->
+        <div class="padded flex-col gap">
+            <p>
+                <span>
+                    <template
+                        webc:nokeep
+                        @html="highlightWord(vote.title_nl, 'verwerping')"
+                    ></template>
+                    <span webc:nokeep @text="suffixOf(vote)"></span>
+                </span>
+            </p>
+
+            <x-vote-bar :@vote="vote"></x-vote-bar>
+        </div>
+    </div>
+
+    <!-- VOTE LINK -->
+    <a
+        webc:if="!isTrue(typeof hidevotelink === 'undefined' ? undefined : hidevotelink)"
+        :href="detailHref(vote)"
+        target="_blank"
+        rel="noopener"
+        class="flex-row justify-content:space-between card-section padded"
+    >
+        <p>Bekijk stemmingsdetails</p>
+        <template webc:nokeep @html="lucide('chevron-right')"></template>
+    </a>
+</div>

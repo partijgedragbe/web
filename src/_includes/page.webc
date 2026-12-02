@@ -1,0 +1,11 @@
+---
+layout: layout.webc
+---
+
+<x-page-header></x-page-header>
+
+<main class="center-grid">
+    <div class="center-grid-content">
+        <article @raw="content"></article>
+    </div>
+</main>

@@ -1,0 +1,90 @@
+<script webc:setup>
+    // Helpers only. Nothing here reads per-page data; the template passes it in.
+    const buildCrumbs = (url, label) => {
+        const crumbs = breadcrumbs(url) || [];
+        return crumbs.map((crumb, i) => {
+            const last = i === crumbs.length - 1;
+            return { ...crumb, last, name: last && label ? label : crumb.name };
+        });
+    };
+
+    const crumbsJsonLd = (url, label) => {
+        const crumbs = buildCrumbs(url, label);
+        return crumbs.length
+            ? JSON.stringify(breadcrumbJsonLd(crumbs)).replace(/</g, "\\u003c")
+            : "";
+    };
+
+    const varsJson = (vars) => JSON.stringify(vars || {});
+</script>
+
+<section id="breadcrumbs" webc:root="override">
+    <script
+        type="application/ld+json"
+        webc:keep
+        webc:if="crumbsJsonLd($data.page.url, $data.breadcrumbLabel)"
+        @html="crumbsJsonLd($data.page.url, $data.breadcrumbLabel)"
+    ></script>
+
+    <header class="center-grid">
+        <div class="center-grid-content">
+            <nav aria-label="Breadcrumb">
+                <ol>
+                    <li>
+                        <a href="/" data-i18n="home">Home</a>
+                    </li>
+                    <li
+                        class="breadcrumb-item"
+                        webc:for="crumb of buildCrumbs($data.page.url, $data.breadcrumbLabel)"
+                    >
+                        <span
+                            webc:if="crumb.last"
+                            aria-current="page"
+                            :data-i18n="crumb.key"
+                            @text="crumb.name"
+                        ></span>
+                        <a
+                            webc:else
+                            :href="crumb.url"
+                            :data-i18n="crumb.key"
+                            @text="crumb.name"
+                        ></a>
+                    </li>
+                </ol>
+            </nav>
+
+            <h1
+                webc:if="$data.i18nHeader"
+                class="capitalize-first"
+                :data-i18n-template="$data.i18nHeader"
+                :data-i18n-vars="varsJson($data.i18nHeaderVars)"
+                @text="$data.header || $data.title"
+            ></h1>
+            <h1
+                webc:else
+                class="capitalize-first"
+                @text="$data.header || $data.title"
+            ></h1>
+
+            <p
+                webc:if="$data.i18nSubheader"
+                :data-i18n-template="$data.i18nSubheader"
+                :data-i18n-vars="varsJson($data.i18nSubheaderVars)"
+                @text="$data.subheader || $data.description"
+            ></p>
+            <p webc:else @text="$data.subheader || $data.description"></p>
+        </div>
+    </header>
+</section>
+
+<style webc:scoped>
+    :host ol {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        row-gap: 1rem;
+    }
+</style>

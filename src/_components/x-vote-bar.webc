@@ -1,0 +1,84 @@
+<script webc:setup>
+    const num = (v) => parseInt(v, 10) || 0;
+    const pct = (n, total) => (total ? ((n / total) * 100).toFixed(1) : "0.0");
+
+    const statsOf = (vote) => {
+        const yes = num(vote.yes_count);
+        const no = num(vote.no_count);
+        const abstain = num(vote.abstain_count);
+        const total = yes + no + abstain;
+        return {
+            yes,
+            no,
+            abstain,
+            total,
+            yesPct: pct(yes, total),
+            noPct: pct(no, total),
+            abstainPct: pct(abstain, total),
+        };
+    };
+</script>
+
+<template webc:nokeep webc:for="s of [statsOf(vote)]">
+    <!-- VOTE BAR -->
+    <div class="progress-bar">
+        <div
+            class="bar-segment on-positive"
+            :style="'width: ' + s.yesPct + '%'"
+        >
+            <span
+                webc:if="s.yes > 0"
+                class="bar-label"
+                @text="s.yesPct + '%'"
+            ></span>
+        </div>
+        <div class="bar-segment on-negative" :style="'width: ' + s.noPct + '%'">
+            <span
+                webc:if="s.no > 0"
+                class="bar-label"
+                @text="s.noPct + '%'"
+            ></span>
+        </div>
+        <div
+            class="bar-segment on-neutral"
+            :style="'width: ' + s.abstainPct + '%'"
+        >
+            <span
+                webc:if="s.abstain > 0"
+                class="bar-label"
+                @text="s.abstainPct + '%'"
+            ></span>
+        </div>
+    </div>
+
+    <!-- VOTE NUMBERS -->
+    <div class="flex-col gap">
+        <div class="flex-row gap-small align-items:center">
+            <span class="flex-row align-items:center">
+                <span class="dot on-positive"></span>
+                <span
+                    ><span data-i18n="yes">ja</span
+                    ><span webc:nokeep @text="' (' + s.yes + ')'"></span
+                ></span>
+            </span>
+            <span class="flex-row align-items:center">
+                <span class="dot on-negative"></span>
+                <span
+                    ><span data-i18n="no">nee</span
+                    ><span webc:nokeep @text="' (' + s.no + ')'"></span
+                ></span>
+            </span>
+            <span class="flex-row align-items:center">
+                <span class="dot on-neutral"></span>
+                <span
+                    ><span data-i18n="abstain">onthouding</span
+                    ><span webc:nokeep @text="' (' + s.abstain + ')'"></span
+                ></span>
+            </span>
+        </div>
+        <span id="total-votes">
+            <span data-i18n="totalVotes">totaal aantal stemmingen</span>
+            <span @text="': ' + s.total + '/150'"></span>
+        </span>
+    </div>
+</template>

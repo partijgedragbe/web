@@ -11,25 +11,25 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@11ty/eleventy": "^3.1.6",
+    "@11ty/eleventy": "^3.1.8",
     "@11ty/eleventy-img": "^6.0.4",
     "@11ty/eleventy-plugin-rss": "^2.0.4",
+    "@11ty/eleventy-plugin-webc": "^0.11.2",
+    "eleventy-plugin-icons": "^4.6.0",
+    "eleventy-plugin-og-image": "^4.3.0",
     "@duckdb/duckdb-wasm": "^1.32.0",
     "@duckdb/node-api": "^1.2.1-alpha.17",
-    "@grimlink/eleventy-plugin-lucide-icons": "^2.2.1",
+    "@grimlink/eleventy-plugin-lucide-icons": "^2.2.4",
     "clean-css": "^5.3.3",
-    "d3-parliament-chart": "^0.0.6",
     "date-fns": "^4.4.0",
-    "eleventy-plugin-icons": "^4.6.0",
-    "eleventy-plugin-og-image": "^4.2.1",
     "eleventy-plugin-toc": "^1.1.5",
     "html-minifier": "^4.0.0",
     "lucide-static": "^0.487.0",
     "luxon": "^3.7.2",
-    "pagefind": "^1.5.2",
-    "terser": "^5.48.0"
+    "pagefind": "^1.6.0",
+    "terser": "^5.51.4"
   },
   "devDependencies": {
-    "wrangler": "^4.105.0"
+    "wrangler": "^4.166.0"
   }
 }

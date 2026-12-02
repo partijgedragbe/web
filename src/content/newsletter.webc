@@ -1,0 +1,24 @@
+---
+layout: page.webc
+permalink: "newsletter/"
+sitemap: true
+title: "Nieuwsbrief"
+description: "Blijf op de hoogte van het stemgedrag in het Belgische parlement. Schrijf je in voor de Partijgedrag-nieuwsbrief."
+i18nHeader: "newsletterHeader"
+i18nSubheader: "newsletterSubheader"
+---
+
+<iframe
+    src="https://www.rumicat.com/embed/partijgedragbe"
+    width="100%"
+    height="464"
+    style="
+        border: none;
+        border-radius: 8px;
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+    "
+    frameborder="0"
+    title="Newsletter subscription"
+></iframe>

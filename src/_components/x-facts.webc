@@ -1,0 +1,66 @@
+<dl class="facts">
+    <div webc:for="fact of facts" class="fact">
+        <dt>
+            <span class="icon-muted" @html="icon(fact.icon)"></span>
+            <span class="fact__label" @text="fact.label"></span>
+        </dt>
+        <dd webc:for="v of fact.values">
+            <a
+                webc:if="v.href"
+                :href="v.href"
+                class="badge bold"
+                :style="v.style"
+                @text="v.text"
+            ></a>
+            <span webc:else webc:nokeep @text="v.text"></span>
+            <span webc:if="v.muted" class="text-muted" @text="v.muted"></span>
+        </dd>
+    </div>
+</dl>
+
+<style webc:scoped>
+    .facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 0.75rem 1.5rem;
+        margin: 0;
+    }
+
+    .fact {
+        display: grid;
+        grid-template-columns: 1.25rem 1fr; /* icon column | text column */
+        column-gap: 0.5rem;
+        row-gap: 0.1rem;
+        align-items: center;
+    }
+
+    .fact dt {
+        display: contents; /* icon + label become grid items of .fact */
+    }
+
+    .fact .icon-muted {
+        grid-column: 1;
+        grid-row: 1;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+    .fact .icon-muted svg {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .fact__label {
+        grid-column: 2;
+        grid-row: 1;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #666;
+    }
+
+    .fact dd {
+        grid-column: 2;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+</style>

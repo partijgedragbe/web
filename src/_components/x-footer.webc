@@ -1,0 +1,283 @@
+<section id="footer" webc:root="override">
+    <footer class="flex-col gap">
+        <div class="flex-row flex-wrap justify-content:space-between">
+            <div class="flex-col">
+                <div class="newsletter-form flex-col gap">
+                    <p class="bold" data-i18n="newsletterUpdates">
+                        Wil je updates ontvangen?
+                    </p>
+                    <form id="newsletter-form" class="subscribe-row">
+                        <input
+                            type="email"
+                            id="newsletter-email"
+                            placeholder="my@email.be"
+                            required
+                            autocomplete="email"
+                        />
+                        <button type="submit" data-i18n="subscribe">
+                            Inschrijven
+                        </button>
+                    </form>
+                    <p
+                        class="subscribe-status"
+                        id="subscribe-status"
+                        aria-live="polite"
+                    ></p>
+                </div>
+
+                <!-- SOCIAL LINKS -->
+                <div class="flex-row gap social-links">
+                    <a
+                        href="https://bsky.app/profile/partijgedrag.be"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Bluesky"
+                    >
+                        <svg
+                            width="48"
+                            height="48"
+                            viewBox="0 0 600 530"
+                            fill="white"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                d="M135.72,44.03C202.216,93.951,273.74,195.17,300,249.49c26.262,-54.316,97.782,-155.539,164.28,-205.46C512.26,8.386,590,-19.309,590,68.686c0,17.578,-10.079,147.708,-15.995,168.786c-20.556,73.187,-95.522,91.858,-162.204,80.544c116.505,19.842,146.148,85.586,82.15,151.329c-121.484,124.895,-174.594,-31.348,-188.245,-71.435c-2.492,-7.328,-3.658,-10.759,-3.706,-7.851c-0.048,-2.908,-1.214,0.523,-3.706,7.851c-13.651,40.087,-66.761,196.33,-188.245,71.435c-63.998,-65.743,-34.354,-131.487,82.15,-151.329c-66.682,11.314,-141.648,-7.357,-162.204,-80.544C20.079,216.394,10,86.264,10,68.686C10,-19.309,87.74,8.386,135.72,44.03Z"
+                            />
+                        </svg>
+                    </a>
+                    <a
+                        href="https://instagram.com/partijgedragbe"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Instagram"
+                    >
+                        <svg
+                            width="48"
+                            height="48"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="white"
+                            stroke-width="1.8"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <rect
+                                x="3"
+                                y="3"
+                                width="18"
+                                height="18"
+                                rx="5"
+                                ry="5"
+                            />
+                            <circle cx="12" cy="12" r="4" />
+                            <circle
+                                cx="17.5"
+                                cy="6.5"
+                                r="1"
+                                fill="white"
+                                stroke="none"
+                            />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <!-- LINKS -->
+            <div class="flex-col gap links">
+                <h3>Meer informatie</h3>
+                <ul class="flex-col gap">
+                    <li>
+                        <a href="/about/" data-i18n="footerAbout"
+                            >Over partijgedrag.be</a
+                        >
+                    </li>
+                    <li>
+                        <a href="/feedback/" data-i18n="footerFeedback"
+                            >Feedback</a
+                        >
+                    </li>
+                    <li>
+                        <a href="/newsletter/" data-i18n="footerNewsletter"
+                            >Nieuwsbrief</a
+                        >
+                    </li>
+                    <li>
+                        <a href="/privacy/" data-i18n="footerPrivacy"
+                            >Privacy</a
+                        >
+                    </li>
+                    <li>
+                        <a href="https://kamerlens.be" target="_blank"
+                            >Kamerlens</a
+                        >
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- FAQ -->
+        <div class="flex-col">
+            <details class="footer-details">
+                <summary class="bold">
+                    Over De Kamer van volksvertegenwoordigers
+                </summary>
+                <div class="details-content flex-col gap">
+                    <p>
+                        De Kamer van Volksvertegenwoordigers is het federale
+                        parlement van België en vormt samen met de Senaat de
+                        wetgevende macht van het land. De Kamer van
+                        Volksvertegenwoordigers bestaat uit 150 rechtstreeks
+                        verkozen leden die wetten goedkeuren, de federale
+                        regering controleren en beslissingen nemen over
+                        belangrijke nationale thema’s zoals economie, justitie
+                        en sociale zekerheid. Als centraal onderdeel van de
+                        Belgische democratie vertegenwoordigt de Kamer de
+                        Belgische bevolking en speelt zij een cruciale rol in
+                        het politieke besluitvormingsproces van België.
+                    </p>
+                </div>
+            </details>
+
+            <details class="footer-details">
+                <summary class="bold">
+                    <span data-i18n="footerDisclaimer">Disclaimer</span>
+                </summary>
+                <div class="details-content flex-col gap">
+                    <p>
+                        <span data-i18n="footerSource">Bron</span>:
+                        <a href="https://dekamer.be" target="_blank"
+                            >dekamer.be</a
+                        >
+                    </p>
+                    <p data-i18n="sourceDisclaimer" class="capitalize-first">
+                        De op deze website weergegeven informatie is gebaseerd
+                        uit officiële parlementaire bronnen. Bij verschillen
+                        tussen deze website en de officiële publicaties van de
+                        Kamer van Volksvertegenwoordigers geldt steeds de
+                        officiële publicatie. Aan de inhoud van deze website
+                        kunnen geen rechten worden ontleend.
+                    </p>
+                    <p data-i18n="accuracyDisclaimer" class="capitalize-first">
+                        Wij doen ons best om de gegevens op deze website zo
+                        correct en volledig mogelijk weer te geven. Ondanks
+                        zorgvuldige werking kunnen fouten of onvolledigheden
+                        voorkomen. Meld eventuele fouten via de feedbackpagina.
+                    </p>
+                </div>
+            </details>
+        </div>
+    </footer>
+</section>
+
+<style webc:scoped>
+    :host footer {
+        padding: 1rem 2rem;
+        margin-top: 3rem;
+    }
+    :host .social-links,
+    :host .links {
+        margin-bottom: 2rem;
+    }
+    :host .subscribe-status:not(:empty) {
+        border-radius: 0.4rem;
+        padding: 0.2rem 0.4rem;
+    }
+    :host .subscribe-status.positive {
+        color: var(--color-on-positive);
+        background-color: var(--color-positive);
+    }
+    :host .subscribe-status.negative {
+        color: var(--color-on-negative);
+        background-color: var(--color-negative);
+    }
+
+    :host .footer-details {
+        border-top: 1px solid currentColor;
+    }
+    :host .footer-details:last-of-type {
+        border-bottom: 1px solid currentColor;
+    }
+    :host .footer-details summary {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 0;
+        cursor: pointer;
+        list-style: none; /* Firefox / modern browsers */
+    }
+    :host .footer-details summary::-webkit-details-marker {
+        display: none; /* Safari / older Chrome */
+    }
+
+    /* Plus icon, drawn with two bars so it can animate */
+    :host .footer-details summary::before {
+        content: "";
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        background:
+            linear-gradient(currentColor, currentColor) center / 100% 2px
+                no-repeat,
+            linear-gradient(currentColor, currentColor) center / 2px 100%
+                no-repeat;
+        transition: transform 0.2s ease;
+    }
+    /* Open state: rotate the plus into a cross (×) */
+    :host .footer-details[open] summary::before {
+        transform: rotate(45deg);
+    }
+
+    :host .footer-details summary:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+    :host .details-content {
+        padding: 0 0 1rem 1.75rem; /* aligns text with the summary label */
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const form = document.getElementById("newsletter-form");
+        const status = document.getElementById("subscribe-status");
+        if (!form || !status) return;
+
+        const show = (message, kind = "") => {
+            status.textContent = message;
+            status.className = `subscribe-status ${kind}`.trim();
+        };
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const email = document.getElementById("newsletter-email").value;
+            const btn = form.querySelector("button");
+            const label = btn.textContent;
+
+            btn.disabled = true;
+            btn.textContent = "…";
+            show("");
+
+            try {
+                const res = await fetch(
+                    "https://www.rumicat.com/api/subscribe/partijgedragbe",
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email }),
+                    },
+                );
+
+                if (res.ok) {
+                    show("✓ Bevestigingsmail verzonden!", "positive");
+                    form.reset();
+                } else {
+                    show("Er ging iets mis. Probeer opnieuw.", "negative");
+                }
+            } catch {
+                show("Geen verbinding. Probeer opnieuw.", "negative");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        });
+    });
+</script>

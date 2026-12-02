@@ -1,0 +1,4 @@
+<span class="tooltip" style="height: 16px"
+    ><template webc:nokeep @html="lucide('bot-message-square')"></template
+    ><span class="tooltip-text" :data-i18n="i18n" @text="i18n"></span
+></span>

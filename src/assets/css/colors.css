@@ -63,6 +63,11 @@
     color: var(--color-surface);
 }
 
+.on-surface {
+    color: var(--color-surface);
+    background-color: var(--color-on-surface);
+}
+
 .warning {
     background-color: var(--color-warning);
     color: var(--color-on-warning);

@@ -1,0 +1,282 @@
+---
+layout: page.webc
+permalink: "members/"
+sitemap: true
+title: "De Parlementsleden"
+description: "Overzicht van alle Belgische parlementsleden. Zoek op naam, partij of fractie en ontdek hun stemgedrag en dossiers."
+i18nHeader: "membersHeader"
+i18nSubheader: "membersSubheader"
+---
+
+<script webc:setup>
+    const fallback = "#95a5a6";
+    const allMembers = $data.members?.members || [];
+    const fractionColors = $data.fractionColors || {};
+    const isActive = (m) => String(m.active) === "true";
+
+    // replaces `| map(...) | unique | sortAlpha`
+    const distinctSorted = (key) =>
+        [...new Set(allMembers.map((m) => m[key]).filter(Boolean))].sort(
+            (a, b) => String(a).localeCompare(String(b)),
+        );
+    const fractionOptions = distinctSorted("fraction");
+    const constituencyOptions = distinctSorted("constituency");
+
+    // everything the template needs, precomputed per member
+    const cards = allMembers.filter(isActive).map((m) => {
+        const colors = fractionColors[m.fraction] || {};
+        const primary = colors.primary || fallback;
+        const secondary = colors.secondary || fallback;
+        const fullName = `${m.first_name} ${m.last_name}`;
+        return {
+            href: `/members/${slugify(m.first_name)}-${slugify(m.last_name)}/`,
+            displayName: m.date_of_birth
+                ? `${fullName} (${age(m.date_of_birth)})`
+                : fullName,
+            constituency: m.constituency ?? "",
+            fraction: m.fraction ?? "",
+            fractionLabel: normaliseFraction(m.fraction),
+            categoryStyle: `max-width:50%; background-color: ${secondary}; color: ${primary};`,
+            inactive: !isActive(m),
+            attendance: m.attendance ?? "",
+            normalized: m.normalizedAttendance ?? "",
+            outlier: m.outlier ?? "",
+            active: m.active ?? "",
+            attendancePct: Math.floor((m.attendance ?? 0) * 100),
+            normalizedPct: Math.floor((m.normalizedAttendance ?? 0) * 100),
+        };
+    });
+</script>
+
+<section id="members">
+    <p data-i18n="memberSearchInstruction">
+        Zoek op naam, filter op fractie, kieskring of status.
+    </p>
+
+    <!-- FILTERS -->
+    <div class="flex-col gap-small" style="margin-bottom: 1rem">
+        <input
+            class="width:100%"
+            type="text"
+            id="search-filter"
+            placeholder="Zoek op naam..."
+        />
+        <div class="flex-row flex-wrap gap">
+            <select id="fraction-filter">
+                <option value="">-- alle fracties --</option>
+                <option
+                    webc:for="f of fractionOptions"
+                    :value="f"
+                    @text="f"
+                ></option>
+            </select>
+            <select id="constituency-filter">
+                <option value="">-- alle kieskringen --</option>
+                <option
+                    webc:for="c of constituencyOptions"
+                    :value="c"
+                    @text="c"
+                ></option>
+            </select>
+            <select id="active-filter">
+                <option value="">-- alle statussen --</option>
+                <option value="true">actief</option>
+                <option value="false">inactief</option>
+            </select>
+            <select id="sort-filter">
+                <option value="">-- SORTEER --</option>
+                <option value="attendance-asc">
+                    Stemdeelname (stemmingen) laag-hoog
+                </option>
+                <option value="attendance-desc">
+                    Stemdeelname (stemmingen) hoog-laag
+                </option>
+                <option value="normalized-attendance-asc">
+                    Stemdeelname (dagen) laag-hoog
+                </option>
+                <option value="normalized-attendance-desc">
+                    Stemdeelname (dagen) hoog-laag
+                </option>
+                <option value="name-asc">Naam laag-hoog</option>
+                <option value="name-desc">Naam hoog-laag</option>
+                <option value="fraction-asc">Fractie laag-hoog</option>
+                <option value="fraction-desc">Fractie hoog-laag</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- GRID -->
+    <div id="members-grid" class="item-grid-2">
+        <a
+            webc:for="card of cards"
+            class="card flex-col"
+            :href="card.href"
+            :data-fraction="card.fraction"
+            :data-constituency="card.constituency"
+            :data-attendance="card.attendance"
+            :data-normalized="card.normalized"
+            :data-outlier="card.outlier"
+            :data-active="card.active"
+            style="color: inherit"
+        >
+            <!-- HEADER -->
+            <div
+                class="flex-row justify-content:space-between align-items:start"
+            >
+                <div
+                    class="category"
+                    :style="card.categoryStyle"
+                    @text="card.fractionLabel"
+                ></div>
+            </div>
+
+            <!-- BODY -->
+            <div class="flex-col justify-content:space-between flex-grow">
+                <div
+                    class="flex-row gap padded justify-content:space-between align-items:center"
+                >
+                    <div class="flex-col gap">
+                        <p
+                            class="member-name bold"
+                            @text="card.displayName"
+                        ></p>
+                        <p class="margin:0" @text="card.constituency"></p>
+                        <span
+                            webc:if="card.inactive"
+                            class="badge bold"
+                            style="
+                                background-color: #e6e6e6;
+                                color: #6d6d6d;
+                                padding: 2px 4px;
+                                display: inline-block;
+                                border-radius: 5px;
+                            "
+                            >inactief</span
+                        >
+                        <span
+                            class="attendance-note"
+                            style="display: none; margin-top: 0.4rem"
+                        >
+                            <p
+                                @text="'Stemdeelname stemmingen (' + card.attendancePct + '%)'"
+                            ></p>
+                            <div
+                                style="
+                                    border-radius: 5px;
+                                    background: #e0e0e0;
+                                    height: 10px;
+                                    overflow: hidden;
+                                "
+                            >
+                                <div
+                                    :style="'width: ' + card.attendancePct + '%; height: 100%; background-color: black;'"
+                                ></div>
+                            </div>
+                            <p
+                                style="margin-top: 0.4rem"
+                                @text="'Stemdeelname dagen (' + card.normalizedPct + '%)'"
+                            ></p>
+                            <div
+                                style="
+                                    border-radius: 5px;
+                                    background: #e0e0e0;
+                                    height: 10px;
+                                    overflow: hidden;
+                                "
+                            >
+                                <div
+                                    :style="'width: ' + card.normalizedPct + '%; height: 100%; background-color: black;'"
+                                ></div>
+                            </div>
+                        </span>
+                    </div>
+                    <template
+                        webc:nokeep
+                        @html="icon('lucide:chevron-right')"
+                    ></template>
+                </div>
+            </div>
+        </a>
+    </div>
+</section>
+
+<script>
+    (() => {
+        const fractionFilter = document.getElementById("fraction-filter");
+        const constituencyFilter = document.getElementById(
+            "constituency-filter",
+        );
+        const searchFilter = document.getElementById("search-filter");
+        const activeFilter = document.getElementById("active-filter");
+        const sortFilter = document.getElementById("sort-filter");
+        const membersGrid = document.getElementById("members-grid");
+        if (!membersGrid) return;
+
+        const allMembers = Array.from(
+            document.querySelectorAll("#members-grid > a"),
+        );
+
+        const nameOf = (el) => el.querySelector(".member-name").textContent;
+        const byNumber = (key, dir) => (a, b) =>
+            dir * (Number(a.dataset[key]) - Number(b.dataset[key]));
+        const byText = (get, dir) => (a, b) =>
+            dir * get(a).localeCompare(get(b));
+        const fractionOf = (el) => el.dataset.fraction;
+
+        const sorters = {
+            "attendance-asc": byNumber("attendance", 1),
+            "attendance-desc": byNumber("attendance", -1),
+            "normalized-attendance-asc": byNumber("normalized", 1),
+            "normalized-attendance-desc": byNumber("normalized", -1),
+            "outlier-asc": byNumber("outlier", 1),
+            "outlier-desc": byNumber("outlier", -1),
+            "name-asc": byText(nameOf, 1),
+            "name-desc": byText(nameOf, -1),
+            "fraction-asc": byText(fractionOf, 1),
+            "fraction-desc": byText(fractionOf, -1),
+        };
+
+        function filterAndSortMembers() {
+            const fraction = fractionFilter.value.toLowerCase();
+            const constituency = constituencyFilter.value.toLowerCase();
+            const search = searchFilter.value.toLowerCase();
+            const active = activeFilter.value;
+            const sortOption = sortFilter.value;
+
+            const filtered = allMembers.filter((member) => {
+                const matchesName =
+                    !search || nameOf(member).toLowerCase().includes(search);
+                const matchesFraction =
+                    !fraction ||
+                    member.dataset.fraction.toLowerCase() === fraction;
+                const matchesConstituency =
+                    !constituency ||
+                    member.dataset.constituency.toLowerCase() === constituency;
+                const matchesActive =
+                    !active || member.dataset.active === active;
+                return (
+                    matchesName &&
+                    matchesFraction &&
+                    matchesConstituency &&
+                    matchesActive
+                );
+            });
+
+            if (sorters[sortOption]) filtered.sort(sorters[sortOption]);
+
+            const showNotes = sortOption.includes("attendance");
+            document.querySelectorAll(".attendance-note").forEach((note) => {
+                note.style.display = showNotes ? "inline" : "none";
+            });
+
+            membersGrid.innerHTML = "";
+            filtered.forEach((member) => membersGrid.appendChild(member));
+        }
+
+        fractionFilter.addEventListener("change", filterAndSortMembers);
+        constituencyFilter.addEventListener("change", filterAndSortMembers);
+        searchFilter.addEventListener("input", filterAndSortMembers);
+        activeFilter.addEventListener("change", filterAndSortMembers);
+        sortFilter.addEventListener("change", filterAndSortMembers);
+    })();
+</script>

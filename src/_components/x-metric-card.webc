@@ -1,0 +1,16 @@
+<div class="stat-metric">
+    <span class="metric-card__number" @text="value"></span>
+    <span class="metric-card__unit"><slot></slot></span>
+</div>
+
+<style webc:scoped>
+    .metric-card__number {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .metric-card__unit {
+        font-size: 0.85rem;
+        color: #555;
+    }
+</style>

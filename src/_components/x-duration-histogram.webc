@@ -1,0 +1,148 @@
+<svg
+    :id="chartid"
+    data-duration-histogram
+    :data-durations="JSON.stringify(durations)"
+    :data-colors="JSON.stringify(colors)"
+    :data-hover="hover"
+></svg>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        if (typeof d3 === "undefined") return;
+
+        document
+            .querySelectorAll("svg[data-duration-histogram]")
+            .forEach((el) => {
+                const durations = JSON.parse(el.dataset.durations || "[]");
+                if (!durations.length) return;
+                const colors = JSON.parse(el.dataset.colors || "[]");
+                const hover = el.dataset.hover;
+
+                const margin = { top: 20, right: 0, bottom: 30, left: 30 };
+                const width =
+                    el.parentNode.clientWidth - margin.left - margin.right;
+                const height = 150;
+
+                const svg = d3
+                    .select(el)
+                    .attr(
+                        "viewBox",
+                        `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`,
+                    )
+                    .attr("preserveAspectRatio", "xMidYMid meet")
+                    .style("width", "100%")
+                    .style("height", "auto");
+
+                const g = svg
+                    .append("g")
+                    .attr(
+                        "transform",
+                        `translate(${margin.left},${margin.top})`,
+                    );
+
+                const maxDuration = d3.max(durations);
+                const maxBin = Math.ceil(maxDuration / 60) * 60;
+
+                const bins = d3
+                    .bin()
+                    .domain([0, maxBin])
+                    .thresholds(d3.range(0, maxBin + 60, 60))(durations);
+
+                const maxCount = d3.max(bins, (d) => d.length);
+
+                const y = d3
+                    .scaleLinear()
+                    .domain([0, maxCount + 1])
+                    .range([height, 0]);
+
+                const color = d3
+                    .scaleLinear()
+                    .domain([0, maxCount / 2, maxCount])
+                    .range(colors);
+
+                const x = d3
+                    .scaleBand()
+                    .domain(bins.map((d) => d.x0))
+                    .range([0, width])
+                    .padding(0.1);
+
+                g.append("g")
+                    .attr("transform", `translate(0, ${height})`)
+                    .call(
+                        d3
+                            .axisBottom(x)
+                            .tickValues(bins.map((d) => d.x0))
+                            .tickFormat((d) => `${d / 60}h`),
+                    )
+                    .call((a) => a.select(".domain").remove())
+                    .call((a) =>
+                        a
+                            .selectAll("text")
+                            .style("font-size", "0.75rem")
+                            .style("fill", "#333"),
+                    );
+
+                g.append("g")
+                    .call(
+                        d3
+                            .axisLeft(y)
+                            .ticks(10)
+                            .tickSize(-width)
+                            .tickFormat((d) => d),
+                    )
+                    .call((a) => a.select(".domain").remove())
+                    .call((a) =>
+                        a
+                            .selectAll("text")
+                            .style("font-size", "0.75rem")
+                            .style("font-family", "sans-serif")
+                            .style("fill", "#333"),
+                    )
+                    .call((a) =>
+                        a
+                            .selectAll(".tick line")
+                            .attr("stroke", "#ddd")
+                            .attr("stroke-dasharray", "2,2"),
+                    );
+
+                const tooltip = d3
+                    .select("body")
+                    .append("div")
+                    .attr("class", "tooltip")
+                    .style("opacity", 0);
+
+                const bars = g
+                    .selectAll(".bar")
+                    .data(bins)
+                    .enter()
+                    .append("rect")
+                    .attr("class", "bar")
+                    .attr("x", (d) => x(d.x0) + x.bandwidth() * 0.5)
+                    .attr("width", x.bandwidth())
+                    .attr("y", y(0))
+                    .attr("height", 0)
+                    .attr("rx", 4)
+                    .attr("ry", 4)
+                    .attr("fill", (d) => color(d.length));
+
+                bars.transition()
+                    .duration(800)
+                    .attr("y", (d) => y(d.length))
+                    .attr("height", (d) => height - y(d.length));
+
+                bars.on("mouseover", function (event, d) {
+                    tooltip.transition().duration(200).style("opacity", 1);
+                    tooltip
+                        .html(
+                            `<strong>${d.length}</strong> vergaderingen<br/>Duur: ${Math.round(d.x0)} - ${Math.round(d.x1)} min`,
+                        )
+                        .style("left", event.pageX + 10 + "px")
+                        .style("top", event.pageY - 30 + "px");
+                    d3.select(this).attr("fill", hover);
+                }).on("mouseout", function (event, d) {
+                    tooltip.transition().duration(200).style("opacity", 0);
+                    d3.select(this).attr("fill", color(d.length));
+                });
+            });
+    });
+</script>

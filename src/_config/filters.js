@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 import translations from "../_data/translations.js";
+
 import {
   differenceInDays,
   getYear,
@@ -14,7 +15,15 @@ import {
 } from "date-fns";
 import { DateTime } from "luxon";
 import { minify } from "terser";
-import { normaliseFraction } from "../_data/lib/fractionutils.js"; // adjust path as needed
+import {
+  age,
+  formatDate,
+  getActive,
+  isoDate,
+  normaliseFraction,
+  slugify,
+  sortDossiers,
+} from "./_helpers.js";
 import { meetingDescription } from "../_data/lib/meetingDescription.js";
 
 export default function (eleventyConfig) {
@@ -29,34 +38,7 @@ export default function (eleventyConfig) {
     }
   });
 
-
-  // Groups dossiers into "not yet voted" and "voted", sorted independently:
-  // unvoted dossiers first (sorted by submission_date), then voted dossiers
-  // (sorted by vote_date). `direction` applies to both groups.
-  eleventyConfig.addFilter(
-    "sortDossiers",
-    function (array, direction = "desc") {
-      if (!Array.isArray(array)) return [];
-
-      const byDate = (key) => (a, b) => {
-        const aVal = a?.[key];
-        const bVal = b?.[key];
-        if (aVal == null && bVal == null) return 0;
-        if (aVal == null) return 1;
-        if (bVal == null) return -1;
-        const compare = new Date(aVal) - new Date(bVal);
-        return direction === "desc" ? -compare : compare;
-      };
-
-      const unvoted = array.filter((d) => !d.vote_date);
-      const voted = array.filter((d) => !!d.vote_date);
-
-      unvoted.sort(byDate("submission_date"));
-      voted.sort(byDate("vote_date"));
-
-      return [...unvoted, ...voted];
-    },
-  );
+  eleventyConfig.addFilter("sortDossiers", sortDossiers);
 
   eleventyConfig.addFilter("activePlenaries", function (meetings) {
     if (!Array.isArray(meetings)) return [];
@@ -73,18 +55,13 @@ export default function (eleventyConfig) {
     });
   });
 
-  // eleventyConfig.addFilter("cssmin", function (code) {
-  //   return new CleanCSS({}).minify(code).styles;
-  // });
-
-  eleventyConfig.addFilter("normaliseFraction", function (raw) {
-    if (!raw) return raw || "";
-    return normaliseFraction(raw.toLowerCase());
-  });
-
   eleventyConfig.addFilter("htmlDateString", (dateObj) => {
     return DateTime.fromJSDate(dateObj, { zone: "utc" }).toFormat("yyyy-LL-dd");
   });
+
+  eleventyConfig.addFilter("slugify", slugify);
+  eleventyConfig.addFilter("normaliseFraction", normaliseFraction);
+  eleventyConfig.addFilter("date", formatDate);
 
   eleventyConfig.addFilter("lowercase", function (raw) {
     if (!raw) return raw || "";
@@ -161,24 +138,6 @@ export default function (eleventyConfig) {
       return ""; // no subtopic matched — falls under the parent topic directly
     },
   );
-
-  // Date Formatting Filter (dd/mm/yyyy)
-  eleventyConfig.addFilter("date", function (value) {
-    if (!value) return "";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-      console.warn("Invalid date:", value);
-      return "";
-    }
-
-    return new Intl.DateTimeFormat("nl-BE", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    }).format(date);
-  });
 
   eleventyConfig.addFilter("split", function (value, separator) {
     if (!value) return [];
@@ -326,27 +285,7 @@ export default function (eleventyConfig) {
     return [];
   });
 
-  // Age Calculation Filter
-  eleventyConfig.addFilter("age", function (dateOfBirth) {
-    if (!dateOfBirth || typeof dateOfBirth !== "string") return null;
-
-    const [year, month, day] = dateOfBirth.trim().split("-").map(Number);
-
-    if (!year || !month || !day) return null;
-
-    const today = new Date();
-
-    let age = today.getFullYear() - year;
-
-    const monthDiff = today.getMonth() + 1 - month;
-
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < day)) {
-      age--;
-    }
-
-    return age;
-  });
-
+  eleventyConfig.addFilter("age", age);
   // Unique Filter
   eleventyConfig.addFilter("unique", function (array) {
     return [...new Set(array)];
@@ -369,19 +308,7 @@ export default function (eleventyConfig) {
     return 0; // Return 0 for non-array or non-string values
   });
 
-  eleventyConfig.addFilter("getActive", function (functions, meetingDate) {
-    if (!Array.isArray(functions)) {
-      return null;
-    }
-
-    return (
-      functions.find(
-        (f) =>
-          new Date(f.start_date) <= new Date(meetingDate) &&
-          (!f.end_date || new Date(f.end_date) >= new Date(meetingDate)),
-      ) || null
-    );
-  });
+  eleventyConfig.addFilter("getActive", getActive);
 
   eleventyConfig.addFilter("limit", function (array, amount) {
     if (!Array.isArray(array) || typeof amount !== "number") {
@@ -743,29 +670,27 @@ export default function (eleventyConfig) {
 
   // Normalizes a Date object or date-like string into an ISO "yyyy-MM-dd"
   // string, for use in structured data (JSON-LD) fields.
-  eleventyConfig.addFilter("isoDate", function (value) {
-    if (!value) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toISOString().slice(0, 10);
-  });
+  eleventyConfig.addFilter("isoDate", isoDate);
 
   // Builds the ISO 8601 end datetime for a meeting/event, rolling over to the
   // next calendar day when the end time is earlier than the start time (i.e.
   // the meeting ran past midnight). Without this, structured data for late
   // plenary sessions would end up with an `endDate` earlier than `startDate`,
   // which Google's Rich Results validator flags as invalid Event markup.
-  eleventyConfig.addFilter("isoEndDateTime", function (value, startTime, endTime) {
-    if (!value || !startTime || !endTime) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return "";
-    const start = startTime.replace("h", ":");
-    const end = endTime.replace("h", ":");
-    if (end < start) {
-      d.setUTCDate(d.getUTCDate() + 1);
-    }
-    return `${d.toISOString().slice(0, 10)}T${end}`;
-  });
+  eleventyConfig.addFilter(
+    "isoEndDateTime",
+    function (value, startTime, endTime) {
+      if (!value || !startTime || !endTime) return "";
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return "";
+      const start = startTime.replace("h", ":");
+      const end = endTime.replace("h", ":");
+      if (end < start) {
+        d.setUTCDate(d.getUTCDate() + 1);
+      }
+      return `${d.toISOString().slice(0, 10)}T${end}`;
+    },
+  );
 
   // Recursively strips null/undefined/empty values from a JSON-LD object so
   // optional schema.org fields can be included unconditionally in templates.
@@ -779,8 +704,7 @@ export default function (eleventyConfig) {
       const out = {};
       for (const [key, raw] of Object.entries(value)) {
         const cleaned = compactJsonLd(raw);
-        const isEmptyObject =
-          cleaned &&
+        const isEmptyObject = cleaned &&
           typeof cleaned === "object" &&
           !Array.isArray(cleaned) &&
           Object.keys(cleaned).length === 0;

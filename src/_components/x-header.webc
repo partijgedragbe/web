@@ -1,0 +1,109 @@
+<script webc:setup>
+    // one entry per desktop link: the five near-identical blocks collapse into a loop
+    const links = [
+        {
+            id: "members",
+            href: "/members/",
+            key: "chamberMembers",
+            label: "members",
+        },
+        {
+            id: "dossiers",
+            href: "/dossiers/",
+            key: "dossiers",
+            label: "dossiers",
+        },
+        { id: "blog", href: "/blog/", key: "blog", label: "blog" },
+        {
+            id: "newsletter",
+            href: "/newsletter/",
+            key: "newsletter",
+            label: "newsletter",
+        },
+    ];
+    const languages = ["nl", "fr", "en"];
+</script>
+
+<section id="header" webc:root="override">
+    <nav class="center-grid primary">
+        <div class="center-grid-content">
+            <div class="flex-row space-between width:100%">
+                <!-- LOGO -->
+                <div
+                    class="bold flex-row align-items:center gap-small margin:0"
+                    id="logo"
+                >
+                    <a href="/">Partijgedrag</a>
+                </div>
+
+                <div class="flex-row align-items:center">
+                    <div class="flex-row gap align-items:center">
+                        <!-- SECTION LINKS -->
+                        <section
+                            webc:for="link of links"
+                            :id="link.id"
+                            class="desktop-only"
+                        >
+                            <a :href="link.href" class="nav-link">
+                                <span
+                                    class="capitalize"
+                                    :data-i18n="link.key"
+                                    @text="link.label"
+                                ></span>
+                            </a>
+                        </section>
+
+                        <!-- FEEDBACK BUTTON -->
+                        <section id="feedback" class="desktop-only">
+                            <a href="/feedback/" class="button secondary">
+                                <span
+                                    class="flex-row align-items:center margin:0"
+                                    @html="icon('lucide:message-square-text', { stroke: 'var(--color-on-secondary)' })"
+                                ></span>
+                                <span class="capitalize" data-i18n="feedback"
+                                    >feedback</span
+                                >
+                            </a>
+                        </section>
+
+                        <!-- SEARCH BOX -->
+                        <section id="search">
+                            <pagefind-config
+                                instance="site-search"
+                                base-url="/"
+                                excerpt-length="20"
+                            ></pagefind-config>
+                            <pagefind-modal-trigger
+                                instance="site-search"
+                                placeholder="Zoek"
+                            ></pagefind-modal-trigger>
+                            <pagefind-modal
+                                instance="site-search"
+                                show-sub-results
+                            ></pagefind-modal>
+                        </section>
+
+                        <!-- LANGUAGE DROPDOWN -->
+                        <select
+                            class="button surface lang-select"
+                            aria-label="Language"
+                        >
+                            <option
+                                webc:for="lang of languages"
+                                :value="lang"
+                                @text="lang.toUpperCase()"
+                            ></option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+</section>
+
+<style webc:scoped>
+    :host #logo a {
+        text-decoration: none;
+        border-bottom: 0;
+    }
+</style>

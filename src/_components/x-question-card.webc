@@ -1,0 +1,323 @@
+<script webc:setup>
+    const fallback = "#95a5a6";
+    const isTrue = (v) => v === true || v === "true";
+
+    // "--bg: ...; color: ...; background-color: ..." for a fraction badge
+    const badgeStyle = (fractionColors, fraction) => {
+        const c = fractionColors?.[fraction] || {};
+        const primary = c.primary || fallback;
+        const secondary = c.secondary || fallback;
+        return `--bg: ${secondary}; color: ${primary}; background-color: ${secondary};`;
+    };
+
+    const viewModel = (
+        question,
+        fractionColors,
+        functions,
+        hideAuthors,
+        answerMode,
+        topic,
+    ) => {
+        const id = question.question_id;
+        const anchorId = `question-${id}`;
+
+        // pagefind headings: "Vraag: <topic> (<internal id>)"
+        const internalIds = String(question.internal_ids ?? "").split(",");
+        const pagefindHeadings = (question.topics_nl || []).map((topic, i) => {
+            const internal = (internalIds[i] ?? "").trim();
+            return {
+                id: anchorId,
+                text: `Vraag: ${topic}${internal ? ` (${internal})` : ""}`,
+            };
+        });
+
+        // questioners
+        const questioners = (question.questioners || []).map((q) => ({
+            fractionHref: `/fractions/${slugify(q.fraction)}/`,
+            label: normaliseFraction(q.fraction),
+            style: badgeStyle(fractionColors, q.fraction),
+            name: q.name,
+            memberHref: `/members/${slugify(q.name)}/`,
+        }));
+
+        // link to the meeting this question was asked in
+        const prefix =
+            question.type === "commission"
+                ? "c"
+                : question.type === "plenary"
+                  ? "p"
+                  : null;
+        const cardHref = prefix
+            ? `/sessions/${question.session_id}/meetings/${prefix}${question.meeting_id}/#${anchorId}`
+            : null;
+
+        // respondents (the function that was active on the question's date)
+        const respondents = (question.respondents || []).map((r) => {
+            const list = functions?.[r.name];
+            const fn = list ? getActive(list, question.date) : undefined;
+            const fraction = fn?.fraction;
+            return {
+                name: r.name,
+                fraction,
+                fractionHref: fraction
+                    ? `/fractions/${slugify(fraction)}/`
+                    : "",
+                label: fraction ? normaliseFraction(fraction) : "",
+                style: badgeStyle(fractionColors, fraction),
+                functionTitle: fn?.function ?? "",
+            };
+        });
+
+        // discussion
+        const respondentNames = (question.respondents || []).map((r) => r.name);
+        const messages = (question.discussion || []).map((x) => {
+            const speakerName = x.speaker?.name ? x.speaker.name : x.speaker;
+            const moderator = speakerName === "Voorzitter";
+            return {
+                speakerName,
+                moderator,
+                cls: respondentNames.includes(speakerName)
+                    ? "response"
+                    : moderator
+                      ? "moderator"
+                      : "question",
+                paragraphs: String(x.text ?? "")
+                    .trim()
+                    .split("NEWPARAGRAPH")
+                    .map((p) => p.trim()),
+            };
+        });
+
+        // presentation: inline discussion or meeting link
+        const showMeetingLink = answerMode === "meeting" && !!cardHref;
+
+        return {
+            id,
+            anchorId,
+            discussionId: `discussion-${id}`,
+            pagefindHeadings,
+            topics: question.topics_nl || [],
+            summary: question.topics_summary_nl,
+            showAuthors: !isTrue(hideAuthors),
+            multipleQuestioners: questioners.length > 1,
+            questioners,
+            first: questioners[0],
+            cardHref,
+            showMeetingLink,
+            showDiscussion: !showMeetingLink,
+            respondents,
+            dateText: date(question.date),
+            discussionSummary: question.discussion_summary_nl,
+            messages,
+            topic,
+        };
+    };
+</script>
+
+<template
+    webc:nokeep
+    webc:for="v of [viewModel(
+        question,
+        $data.fractionColors,
+        $data.functions,
+        typeof hideauthors === 'undefined' ? undefined : hideauthors,
+        typeof answermode === 'undefined' ? 'inline' : answermode,
+        typeof topic === 'undefined' ? undefined : topic
+    )]"
+>
+    <div class="card">
+        <!-- QUESTIONERS -->
+        <div :id="v.anchorId" class="card-section">
+            <!-- PAGEFIND -->
+            <h3
+                webc:for="heading of v.pagefindHeadings"
+                :id="heading.id"
+                style="
+                    position: absolute;
+                    visibility: hidden;
+                    pointer-events: none;
+                "
+                @text="heading.text"
+            ></h3>
+
+            <!-- TOPIC -->
+            <div webc:if="v.topic" class="category" @text="v.topic"></div>
+
+            <!-- BODY -->
+            <div class="padded flex-col gap">
+                <!-- TOPICS -->
+                <h3 class="bold">
+                    <span :class="v.summary ? 'hide-when-summary' : ''">
+                        <template webc:nokeep webc:for="t of v.topics">
+                            <span webc:nokeep @text="t"></span><br />
+                        </template>
+                    </span>
+                    <span
+                        webc:if="v.summary"
+                        class="flex-row gap align-items:center summarized highlight show-when-summary"
+                    >
+                        <span webc:nokeep @text="v.summary"></span>
+                        <x-ai-tooltip
+                            @i18n="topicSummaryExplanation"
+                        ></x-ai-tooltip>
+                    </span>
+                </h3>
+
+                <!-- AUTHORS -->
+                <div webc:if="v.showAuthors && v.first" class="flex-col">
+                    <p>Gesteld door</p>
+
+                    <!-- several questioners: badge (no link) + member link -->
+                    <p webc:if="v.multipleQuestioners">
+                        <template webc:nokeep webc:for="q of v.questioners">
+                            <span
+                                class="badge bold"
+                                :style="q.style"
+                                @text="q.label"
+                            ></span>
+                            <span>
+                                <a
+                                    :href="q.memberHref"
+                                    @text="q.name"
+                                ></a> </span
+                            ><br />
+                        </template>
+                    </p>
+
+                    <!-- one questioner: badge links to the fraction -->
+                    <p webc:else>
+                        <a
+                            :href="v.first.fractionHref"
+                            class="badge bold"
+                            :style="v.first.style"
+                            @text="v.first.label"
+                        ></a>
+                        <span>
+                            <a
+                                :href="v.first.memberHref"
+                                @text="v.first.name"
+                            ></a> </span
+                        ><br />
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESPONDENTS / MEETING LINK -->
+        <div class="card-section card-link-wrapper">
+            <div
+                class="padded flex-row align-items:center justify-content:space-between"
+            >
+                <div class="flex-col">
+                    <p>Beantwoord door</p>
+                    <p>
+                        <template webc:nokeep webc:for="r of v.respondents">
+                            <a
+                                webc:if="r.fraction"
+                                :href="r.fractionHref"
+                                class="badge bold"
+                                :style="r.style"
+                                @text="r.label"
+                            ></a>
+                            <span>
+                                <a href="/government/" @text="r.name"></a>
+                                <span
+                                    webc:nokeep
+                                    webc:if="r.functionTitle"
+                                    @text="' (' + r.functionTitle + ')'"
+                                ></span>
+                            </span>
+                            <br />
+                        </template>
+                    </p>
+                    <p @text="'op ' + v.dateText"></p>
+                </div>
+                <template
+                    webc:nokeep
+                    webc:if="v.showMeetingLink"
+                    @html="lucide('chevron-right')"
+                ></template>
+            </div>
+            <a
+                webc:if="v.showMeetingLink"
+                :href="v.cardHref"
+                class="card-primary-link"
+                aria-label="Bekijk vergadering"
+            ></a>
+        </div>
+
+        <!-- INLINE DISCUSSION TOGGLE -->
+        <div webc:if="v.showDiscussion" class="card-section padded">
+            <div class="flex-row gap">
+                <p>Bekijk antwoord</p>
+                <button class="show-more" :data-target="v.discussionId">
+                    <template
+                        webc:nokeep
+                        @html="lucide('chevron-down')"
+                    ></template>
+                </button>
+            </div>
+        </div>
+
+        <!-- INLINE DISCUSSION -->
+        <div
+            webc:if="v.showDiscussion"
+            :id="v.discussionId"
+            class="card-section hidden flex-col gap overflow:hidden padded discussion-panel"
+        >
+            <div
+                webc:if="v.discussionSummary"
+                class="message-container ai-discussion-summary show-when-summary"
+            >
+                <div class="speech summarized">
+                    <p class="flex-row gap bold align-items:center margin:0">
+                        Samenvatting
+                        <x-ai-tooltip
+                            @i18n="discussionSummaryExplanation"
+                        ></x-ai-tooltip>
+                    </p>
+                    <div><p @text="v.discussionSummary"></p></div>
+                </div>
+            </div>
+
+            <div webc:for="m of v.messages" class="message-container">
+                <div :class="'speech ' + m.cls">
+                    <p
+                        webc:if="m.moderator"
+                        class="bold margin:0 capitalize-first"
+                    >
+                        Voorzitter:
+                    </p>
+                    <p
+                        webc:else
+                        class="bold margin:0"
+                        @text="m.speakerName + ':'"
+                    ></p>
+
+                    <div>
+                        <p webc:for="part of m.paragraphs" @text="part"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<style webc:scoped>
+    /* stretched link: make sure the wrapper is the positioning context */
+    .card-link-wrapper {
+        position: relative;
+        transition: background-color 0.15s ease;
+    }
+
+    .card-link-wrapper .card-primary-link {
+        position: absolute;
+        inset: 0;
+    }
+
+    /* hover + keyboard focus on the link highlights the whole section */
+    .card-link-wrapper:has(> .card-primary-link:hover),
+    .card-link-wrapper:has(> .card-primary-link:focus-visible) {
+        background-color: color-mix(in oklab, var(--color-surface), black 5%);
+    }
+</style>

@@ -1,0 +1,344 @@
+---
+layout: meeting.webc
+sitemap: true
+i18nHeader: "memberHeader"
+i18nSubheader: "memberSubheader"
+pagination:
+    data: collections.members
+    size: 1
+    alias: member
+    addAllPagesToCollections: true
+---
+
+<script webc:setup>
+    const fallback = "#95a5a6";
+    const member = $data.member;
+    const name = `${member.first_name} ${member.last_name}`;
+    const slug = `${slugify(member.first_name)}-${slugify(member.last_name)}`;
+    const fractionLabel = normaliseFraction(member.fraction);
+    const colors = $data.fractionColors?.[member.fraction] || {};
+    const primary = colors.primary || fallback;
+    const secondary = colors.secondary || fallback;
+    const badgeStyle = `--bg: ${secondary}; background-color: ${secondary}; color: ${primary};`;
+    const dekamerUrl = `https://www.dekamer.be/kvvcr/showpage.cfm?section=/depute&language=nl&cfm=cvview54.cfm?key=${member.member_id}&lactivity=56`;
+
+    const personSchema = {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        name,
+        givenName: member.first_name,
+        familyName: member.last_name,
+        url: `https://partijgedrag.be/members/${slug}/`,
+        jobTitle: "Lid van de Kamer van Volksvertegenwoordigers",
+        birthDate: member.date_of_birth
+            ? isoDate(member.date_of_birth)
+            : undefined,
+        birthPlace: member.place_of_birth || "",
+        memberOf: {
+            "@type": "Organization",
+            name: fractionLabel,
+            url: `https://partijgedrag.be/fractions/${slugify(member.fraction)}/`,
+        },
+    };
+
+    // ── Overview facts ─────────────────────────────────────────
+    const languageLabel =
+        { nl: "Nederlands", fr: "Frans" }[member.language] ?? "";
+
+    const birthDate = member.date_of_birth
+        ? `${date(member.date_of_birth)} (${age(member.date_of_birth)} jaar)`
+        : "";
+    const birthText = [member.place_of_birth, birthDate]
+        .filter(Boolean)
+        .join(", ");
+
+    const functionList = ($data.functions?.[name] || []).map((f) => ({
+        text: f.function,
+        muted: `(${date(f.start_date)} – ${f.end_date ? date(f.end_date) : "heden"})`,
+    }));
+
+    const facts = [
+        {
+            icon: "lucide:cake",
+            label: "Geboren",
+            values: [{ text: birthText }],
+        },
+        {
+            icon: "lucide:vote",
+            label: "Kieskring",
+            values: [{ text: member.constituency }],
+        },
+        {
+            icon: "lucide:languages",
+            label: "Taal",
+            values: [{ text: languageLabel }],
+        },
+        {
+            icon: "lucide:calendar-1",
+            label: "Lid sinds",
+            values: [{ text: date(member.start_date) }],
+        },
+        {
+            icon: "lucide:briefcase-business",
+            label: "Functies",
+            values: functionList,
+        },
+    ].filter((f) => f.values.length && f.values.every((v) => v.text));
+
+    // ── Activity ───────────────────────────────────────────────
+    const plenaryAsked = asQuestioner(member.questions || []);
+    const commissionAsked = asQuestioner(member.commissionQuestions || []);
+    const propositionCount = (member.propositions || []).length;
+
+    const questions = sortDate(plenaryAsked, "date", "desc").map(
+        (question) => ({
+            question,
+            topic: countTopics([question], $data.topics)?.[0]?.[0],
+        }),
+    );
+    const hasQuestions = questions.length > 0;
+
+    const hasPropositions = propositionCount > 0;
+    const recentPropositions = sortDate(
+        member.propositions || [],
+        "date",
+        "desc",
+    );
+
+    // ── Votes ──────────────────────────────────────────────────
+    const votes = member.votes || [];
+    const totalVotes = ($data.votes?.votes || []).length;
+    const attendancePct = Math.floor((member.attendance ?? 0) * 100);
+    const normalizedPct = Math.floor((member.normalizedAttendance ?? 0) * 100);
+
+    const voteLabels = { yes: "ja", no: "nee", abstain: "onthouding" };
+    const voteCounts = votes.reduce((acc, v) => {
+        acc[v.vote] = (acc[v.vote] || 0) + 1;
+        return acc;
+    }, {});
+
+    const outlierCount = votes.filter((v) => v.outlier).length;
+    const outlierPct = votes.length ? (outlierCount / votes.length) * 100 : 0;
+    const agreementText =
+        (100 - outlierPct).toLocaleString("nl-BE", {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        }) + "%";
+
+    const voteRows = limit(sortDate(votes, "date", "desc"), 10).map((v) => ({
+        date: v.date,
+        shortDate: shortDate(v.date),
+        title: v.title_nl,
+        href: `https://kamerlens.be/votes/${v.session_id}${v.meeting_id}-${v.vote_id}/`,
+        dotClass: `vote-dot ${v.vote}`,
+        label: voteLabels[v.vote] ?? v.vote,
+        outlier: !!v.outlier,
+    }));
+    const voteIntro = `Laatste ${voteRows.length} van ${votes.length} stemmingen van ${name} in de plenaire vergadering.`;
+
+    // ── Commissions ────────────────────────────────────────────
+    const commissionBadges = (member.commissions || [])
+        .map((c) => ({
+            name: $data.commissionsMetadata?.[c.commission]?.name ?? "",
+        }))
+        .filter((c) => c.name);
+</script>
+
+<section id="member">
+    <x-json-ld :@schema="personSchema"></x-json-ld>
+
+    <!-- PAGEFIND METADATA -->
+    <span
+        style="display: none"
+        :data-pagefind-meta="'title, fraction:' + fractionLabel"
+        @text="name"
+    ></span>
+    <span
+        style="display: none"
+        data-pagefind-body
+        @text="name + ' is lid van ' + fractionLabel + '. Bekijk stemmingen, vragen en wetsvoorstellen.'"
+    ></span>
+
+    <!-- OVERVIEW -->
+    <div class="flex-col gap">
+        <div class="card">
+            <div class="card-section padded flex-col gap-small">
+                <div class="flex-row justify-content:space-between">
+                    <h2 id="overzicht">Overzicht</h2>
+                    <div class="flex-row gap align-items:center">
+                        <a
+                            :href="dekamerUrl"
+                            target="_blank"
+                            rel="noopener"
+                            class="flex-row gap-small align-items:center outlined padded-tight rounded"
+                        >
+                            <template
+                                webc:nokeep
+                                @html="lucide('external-link')"
+                            ></template>
+                            <span>Bron</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="flex-col gap">
+                    <p @text="'Alles over kamerlid ' + name + '.'"></p>
+                    <div class="flex-row gap-small flex-wrap">
+                        <a
+                            :href="'/fractions/' + slugify(member.fraction) + '/'"
+                            class="badge"
+                            :style="badgeStyle"
+                            @text="fractionLabel"
+                        ></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-section padded">
+                <x-facts :@facts="facts"></x-facts>
+            </div>
+        </div>
+
+        <!-- AT A GLANCE -->
+        <div class="item-grid-2">
+            <x-stat-card>
+                <span slot="title" data-i18n="oralQuestions"
+                    >Mondelinge vragen</span
+                >
+                <x-metric-card :@value="plenaryAsked.length"
+                    ><span data-i18n="plenary">plenaire</span></x-metric-card
+                >
+                <x-metric-card :@value="commissionAsked.length"
+                    ><span data-i18n="commission"
+                        >commissie</span
+                    ></x-metric-card
+                >
+            </x-stat-card>
+            <x-stat-card>
+                <span slot="title" data-i18n="propositions">Voorstellen</span>
+                <x-metric-card :@value="propositionCount"
+                    >als hoofdauteur</x-metric-card
+                >
+            </x-stat-card>
+        </div>
+    </div>
+
+    <!-- QUESTIONS -->
+    <section>
+        <h2
+            id="mondelinge-vragen"
+            class="capitalize-first"
+            data-18n="oralQuestions"
+        >
+            Mondelinge vragen
+        </h2>
+        <p
+            webc:if="!hasQuestions"
+            @text="name + ' heeft nog geen vragen gesteld in de plenaire vergaderingen.'"
+        ></p>
+        <template webc:nokeep webc:else>
+            <p
+                @text="'Alle mondelinge vragen gesteld door ' + name + ' tijdens de plenaire vergaderingen.'"
+            ></p>
+            <ul class="flex-col gap padding:0">
+                <li webc:for="item of questions" class="question-container">
+                    <x-question-card
+                        :@question="item.question"
+                        :@topic="item.topic"
+                        @hideauthors="true"
+                        @answermode="meeting"
+                    ></x-question-card>
+                </li>
+            </ul>
+        </template>
+    </section>
+
+    <!-- PROPOSITIONS -->
+    <section>
+        <h2 id="voorstellen" class="capitalize-first" data-18n="propositions">
+            Voorstellen
+        </h2>
+        <p
+            webc:if="!hasPropositions"
+            @text="name + ' heeft nog geen voorstellen ingediend als hoofdauteur.'"
+        ></p>
+        <p
+            webc:else
+            @text="'Voorstellen ingediend door ' + name + ' als hoofdauteur.'"
+        ></p>
+        <p>
+            Slechts een deel van alle voorstellen wordt getoond. Lopende
+            voorstellen die nog niet zijn gestemd geweest worden niet
+            weergegeven.
+        </p>
+        <ul webc:if="hasPropositions" class="flex-col gap padding:0">
+            <li
+                webc:for="proposition of recentPropositions"
+                class="proposition-container"
+            >
+                <x-proposition-card
+                    :@proposition="proposition"
+                ></x-proposition-card>
+            </li>
+        </ul>
+    </section>
+
+    <!-- VOTES -->
+    <section>
+        <h2 id="stemmingen" class="capitalize-first" data-18n="votes">
+            Stemmingen
+        </h2>
+        <div class="flex-col gap">
+            <x-attendance-card
+                :@votes="votes.length"
+                :@total="totalVotes"
+                :@pervote="attendancePct"
+                :@perday="normalizedPct"
+            ></x-attendance-card>
+
+            <div webc:if="votes.length">
+                <x-stat-card>
+                    <span slot="title">Partijlijn</span>
+                    <x-metric-card :@value="agreementText"
+                        >overeenkomst</x-metric-card
+                    >
+                    <x-metric-card :@value="outlierCount"
+                        >afwijkend</x-metric-card
+                    >
+                </x-stat-card>
+            </div>
+        </div>
+
+        <p
+            webc:if="!votes.length"
+            @text="name + ' heeft nog niet gestemd in de kamer.'"
+        ></p>
+        <div style="margin-top: 2rem" webc:else>
+            <template webc:nokeep>
+                <h3 class="recent-votes-title">Recente stemmingen</h3>
+                <p
+                    class="text-muted"
+                    style="margin: 0 0 0.5rem"
+                    @text="voteIntro"
+                ></p>
+                <x-vote-table :@rows="voteRows"></x-vote-table>
+            </template>
+        </div>
+    </section>
+
+    <!-- COMMISSIONS -->
+    <section>
+        <h2 id="commissies" class="capitalize-first" data-18n="commissions">
+            Commissies
+        </h2>
+        <p @text="name + ' is lid van de volgende commissies.'"></p>
+        <div class="flex-row gap-small flex-wrap">
+            <a
+                webc:for="c of commissionBadges"
+                href="/commissions/"
+                class="badge secondary capitalize-first"
+                @text="c.name"
+            ></a>
+        </div>
+    </section>
+</section>

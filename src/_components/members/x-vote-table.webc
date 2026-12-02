@@ -1,0 +1,87 @@
+<div>
+    <div class="votes-table-container">
+        <table class="votes-table">
+            <colgroup>
+                <col class="col-date" />
+                <col />
+                <col class="col-vote" />
+            </colgroup>
+            <thead>
+                <tr>
+                    <th scope="col">Datum</th>
+                    <th scope="col">Onderwerp</th>
+                    <th scope="col">Stemming</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr webc:for="row of rows">
+                    <td>
+                        <time
+                            class="vote-date"
+                            :datetime="row.date"
+                            @text="row.shortDate"
+                        ></time>
+                    </td>
+                    <td>
+                        <span class="vote-title" @text="row.title"></span>
+                        <a
+                            class="vote-detail-link"
+                            target="_blank"
+                            rel="noopener"
+                            :href="row.href"
+                            >details →</a
+                        >
+                    </td>
+                    <td>
+                        <span :class="row.dotClass" aria-hidden="true"></span>
+                        <span
+                            webc:if="row.outlier"
+                            class="vote-outlier"
+                            @text="row.label"
+                        ></span>
+                        <span webc:nokeep webc:else @text="row.label"></span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="vote-legend text-muted">
+        <span class="vote-outlier">Onderlijnd</span> = afwijkend van de
+        partijlijn.
+    </p>
+</div>
+
+<style webc:scoped>
+    .col-date {
+        width: 6rem;
+    }
+    .col-vote {
+        width: 9rem;
+    }
+    .vote-date {
+        font-size: 0.75rem;
+        color: #888;
+    }
+    .vote-title {
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+    .vote-detail-link {
+        font-size: 0.8rem;
+    }
+    .vote-outlier {
+        font-weight: bold;
+        text-decoration: underline wavy black;
+    }
+    .vote-legend {
+        margin: 0.5rem 0 0;
+    }
+    @media (max-width: 600px) {
+        .col-date {
+            width: 4.5rem;
+        }
+        .col-vote {
+            width: 7rem;
+        }
+    }
+</style>

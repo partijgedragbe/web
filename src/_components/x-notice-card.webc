@@ -1,0 +1,9 @@
+<div class="card">
+    <div :id="'notice-' + notice.notice_id" class="card-section">
+        <div class="padding flex-col gap">
+            <p class="bold">
+                <span @text="notice.title_nl"></span>
+            </p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,65 @@
+---
+layout: page.webc
+permalink: "fractions/"
+sitemap: true
+title: "Parlementaire fracties"
+description: "Overzicht van alle fracties in het Belgische parlement. Vergelijk het stemgedrag en parlementair werk van elke fractie."
+i18nHeader: "fractionsHeader"
+i18nSubheader: "fractionsSubheader"
+---
+
+<script webc:setup>
+    const fractions = $data.fractions || [];
+    const activeMembers = ($data.members?.members || []).filter(
+        (m) => String(m.active) === "true",
+    ).length;
+
+    const items = fractions.map((f) => ({
+        name: f.name,
+        href: `/fractions/${slugify(f.name)}/`,
+    }));
+</script>
+
+<section id="fractions">
+    <!-- BENTO -->
+    <div class="bento">
+        <div class="card padded flex-col gap-small bento-item-1">
+            <h2 @text="activeMembers"></h2>
+            <p data-i18n="chamberMembers">chamberMembers</p>
+        </div>
+        <div class="card padded flex-col gap-small bento-item-1">
+            <h2 @text="fractions.length"></h2>
+            <p data-i18n="fractions">fractions</p>
+        </div>
+    </div>
+
+    <h2 class="capitalize-first" data-i18n="allFractions">Alle fracties</h2>
+    <p>
+        De 150 kamerleden van de Belgische Kamer van Volksvertegenwoordigers
+        zijn opgedeeld in 13 fracties. Op de zetelverdeling hierboven kan u zien
+        hoeveel leden/zetels elke fractie heeft.
+    </p>
+    <p>
+        Fracties zijn anders dan partijen, zo is de fractie 'Ecolo-Groen'
+        bijvoorbeeld een samenwerking tussen de partijen 'Ecolo' en 'Groen'.
+    </p>
+    <p>
+        Hieronder ziet u een oplijsting van de 13 verschillende fracties. U kan
+        doorklikken op een fractie om meer details over deze fractie te lezen.
+    </p>
+
+    <!-- GRID -->
+    <div class="item-grid-2">
+        <a webc:for="item of items" class="card padded" :href="item.href">
+            <div
+                class="flex-row justify-content:space-between align-items:center"
+            >
+                <p @text="item.name"></p>
+                <template
+                    webc:nokeep
+                    @html="icon('lucide:chevron-right')"
+                ></template>
+            </div>
+        </a>
+    </div>
+</section>

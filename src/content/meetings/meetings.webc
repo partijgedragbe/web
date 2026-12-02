@@ -1,0 +1,398 @@
+---
+layout: page.webc
+sitemap: true
+title: "Vergaderingen"
+description: "..."
+i18nHeader: "meetingsHeader"
+i18nSubheader: "meetingsSubheader"
+pagination:
+    data: meetings.meetings
+    size: 12
+---
+
+<script webc:setup>
+    const allMeetings = $data.meetings?.meetings || [];
+    const durations = $data.meetings?.durations || {};
+
+    const isPlenaryMeeting = (m) => m.type === "plenary";
+    const isCommissionMeeting = (m) => m.type === "commission";
+    const countOf = (list) => (list || []).length;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    // ---------- bento ----------
+    const plenaryCount = allMeetings.filter(isPlenaryMeeting).length;
+    const commissionCount = allMeetings.filter(isCommissionMeeting).length;
+    const latestPlenaryDate = date(allMeetings.find(isPlenaryMeeting)?.date);
+    const latestCommissionDate = date(
+        allMeetings.find(isCommissionMeeting)?.date,
+    );
+
+    const pageLabel = (p) =>
+        `Pagina ${(p?.pageNumber ?? 0) + 1} van ${p?.pages?.length ?? 1}`;
+
+    // must be a function, called from the template, so it re-runs for every page
+    const toCards = (items) =>
+        (items || []).map((m) => {
+            const plenaryMeeting = isPlenaryMeeting(m);
+            const questions = countOf(m.questions);
+            const propositions = countOf(m.propositions);
+            const votes = countOf(m.allVotes);
+            const notices = countOf(m.notices);
+
+            const isEmpty =
+                plenaryMeeting &&
+                questions === 0 &&
+                propositions === 0 &&
+                votes === 0;
+
+            const stats = [
+                {
+                    icon: "lucide:message-circle-question",
+                    count: String(questions),
+                    text: plural(questions, "vraag", "vragen"),
+                },
+            ];
+            if (plenaryMeeting) {
+                stats.push(
+                    {
+                        icon: "lucide:lightbulb",
+                        count: String(propositions),
+                        text: plural(propositions, "voorstel", "voorstellen"),
+                    },
+                    {
+                        icon: "lucide:vote",
+                        count: String(votes),
+                        text: plural(votes, "stemming", "stemmingen"),
+                    },
+                    {
+                        icon: "lucide:message-square-text",
+                        count: String(notices),
+                        text: plural(notices, "mededeling", "mededelingen"),
+                    },
+                );
+            }
+
+            return {
+                isPlenary: plenaryMeeting,
+                isEmpty,
+                href: isEmpty
+                    ? undefined
+                    : `/sessions/${m.session_id}/meetings/${plenaryMeeting ? "p" : "c"}${m.meeting_id}/`,
+                // same idea as the dossiers' typeKey: lowercase key for the badge
+                typeKey: plenaryMeeting ? "plenary" : "commission",
+                cardClass: isEmpty
+                    ? "card meeting-card flex-col is-empty"
+                    : "card meeting-card flex-col",
+                // same style as the dossiers' dateLine: a single muted line in the footer
+                dateLine: m.start_time
+                    ? `${date(m.date)} · ${m.start_time}`
+                    : date(m.date),
+                title: plenaryMeeting
+                    ? `${meetingDescription(m)}`
+                    : `Commissie ${String(m.commission_type || "").toLowerCase()}`,
+                stats,
+            };
+        });
+</script>
+
+<section id="meetings">
+    <!-- BENTO -->
+    <div class="bento">
+        <div class="card padded flex-col gap-small bento-item-1">
+            <h2 @text="plenaryCount"></h2>
+            <p data-i18n="plenaryMeetings">plenaire vergaderingen</p>
+        </div>
+
+        <div class="card padded flex-col gap-small bento-item-1">
+            <h2 @text="commissionCount"></h2>
+            <p data-i18n="commissionMeetings">commissievergaderingen</p>
+        </div>
+
+        <div class="card padded flex-col gap-small bento-item-1">
+            <h2 @text="latestPlenaryDate"></h2>
+            <p data-i18n="mostRecentPlenary">recentste plenaire</p>
+        </div>
+
+        <div class="card padded flex-col gap-small bento-item-1">
+            <h2 @text="latestCommissionDate"></h2>
+            <p data-i18n="mostRecentCommission">recentste commissie</p>
+        </div>
+
+        <div class="card padded flex-col gap-small bento-item-2">
+            <h3 style="margin: 0" data-i18n="durationHistogramTitlePlenary">
+                Duur van de plenaire vergadering
+            </h3>
+            <x-duration-histogram
+                @chartid="plenaryDurationHistogram"
+                :@durations="durations.plenary || []"
+                :@colors="['#c6e48b', '#7bc96f', '#196127']"
+                @hover="#0f3d18"
+            ></x-duration-histogram>
+        </div>
+
+        <div class="card padded flex-col gap-small bento-item-2">
+            <h3 style="margin: 0" data-i18n="durationHistogramTitleCommission">
+                Duur van de commissievergadering
+            </h3>
+            <x-duration-histogram
+                @chartid="commissionDurationHistogram"
+                :@durations="durations.commission || []"
+                :@colors="['#b0dbe4', '#61adea', '#1d4e89']"
+                @hover="#163d6b"
+            ></x-duration-histogram>
+        </div>
+    </div>
+
+    <h2 data-i18n="allMeetings" class="capitalize-first">Alle vergaderingen</h2>
+
+    <!-- FAQ -->
+    <ul class="faq-list">
+        <li class="card padded flex-col">
+            <details>
+                <summary>Wat zijn plenaire vergaderingen?</summary>
+                <p>
+                    Tijdens de plenaire vergaderingen komen de 150 kamerleden
+                    samen om vragen te stellen aan ministers, te debatteren over
+                    wetsontwerpen en te stemmen over wetsvoorstellen.
+                </p>
+            </details>
+        </li>
+
+        <li class="card padded flex-col">
+            <details>
+                <summary>Wat zijn commissievergaderingen?</summary>
+                <p>
+                    De commissies bereiden het werk van de plenaire vergadering
+                    voor, zodat die sneller en efficiënter kan werken.
+                </p>
+                <p>
+                    Ze behandelen wetsontwerpen en voorstellen, bespreken en
+                    stemmen over eventuele wijzigingen. Het eindverslag gaat
+                    daarna naar de plenaire vergadering.
+                </p>
+                <p>
+                    Daarnaast controleren commissies de regering via
+                    interpellaties en mondelinge vragen.
+                </p>
+            </details>
+        </li>
+
+        <li class="card padded flex-col">
+            <details>
+                <summary>Hoe wordt aanwezigheid berekend?</summary>
+                <p>
+                    De Kamer publiceert geen aanwezigheden. Voor een plenaire
+                    vergadering wordt de aanwezigheid berekend door te kijken
+                    naar wie gestemd heeft tijdens de eerste stemming van de
+                    vergadering. Voor commissievergaderingen en plenaire
+                    vergaderingen zonder stemmingen kan geen aanwezigheid worden
+                    berekend.
+                </p>
+            </details>
+        </li>
+    </ul>
+
+    <!-- LIST -->
+    <div class="meeting-grid">
+        <a
+            webc:for="card of toCards($data.pagination?.items)"
+            :class="card.cardClass"
+            :href="card.href"
+        >
+            <!-- HEADER: type left, empty-state right -->
+            <div class="meeting-header">
+                <x-status-badge :@status="card.typeKey"></x-status-badge>
+                <!--<x-status-badge
+                    webc:if="card.isEmpty"
+                    status="Leeg"
+                ></x-status-badge>-->
+            </div>
+
+            <!-- TITLE -->
+            <p class="meeting-title padded">
+                <span class="meeting-title-text" @text="card.title"></span>
+            </p>
+
+            <!-- STATS: icon + count, full text on hover / for screen readers -->
+            <div class="meeting-stats padded">
+                <span
+                    webc:for="stat of card.stats"
+                    class="meeting-stat text-muted"
+                    :title="stat.text"
+                    :aria-label="stat.text"
+                >
+                    <span
+                        class="meeting-stat-icon"
+                        @html="icon(stat.icon)"
+                    ></span>
+                    <span @text="stat.count"></span>
+                </span>
+            </div>
+
+            <!-- FOOTER: date left, chevron right -->
+            <div class="meeting-footer padded">
+                <span class="text-muted" @text="card.dateLine"></span>
+                <template
+                    webc:if="!card.isEmpty"
+                    webc:nokeep
+                    @html="icon('lucide:chevron-right')"
+                ></template>
+            </div>
+        </a>
+    </div>
+
+    <nav
+        webc:if="($data.pagination?.pages?.length ?? 1) > 1"
+        class="pagination"
+        aria-label="Paginering"
+    >
+        <a
+            webc:if="$data.pagination.href.previous"
+            class="page-btn"
+            :href="$data.pagination.href.previous"
+            rel="prev"
+            >← Vorige</a
+        >
+        <span webc:else class="page-btn disabled" aria-hidden="true"
+            >← Vorige</span
+        >
+
+        <span class="page-info" @text="pageLabel($data.pagination)"></span>
+
+        <a
+            webc:if="$data.pagination.href.next"
+            class="page-btn"
+            :href="$data.pagination.href.next"
+            rel="next"
+            >Volgende →</a
+        >
+        <span webc:else class="page-btn disabled" aria-hidden="true"
+            >Volgende →</span
+        >
+    </nav>
+</section>
+
+<!-- d3 loads before the bundled component script at the end of <body> -->
+<script src="https://d3js.org/d3.v7.min.js" webc:keep></script>
+
+<style>
+    /* 3 columns on desktop, 2 on tablet, 1 on mobile */
+    .meeting-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
+    @media (max-width: 64rem) {
+        .meeting-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 40rem) {
+        .meeting-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .meeting-card {
+        justify-content: space-between;
+    }
+    .meeting-card.is-empty {
+        opacity: 0.7;
+        cursor: default;
+    }
+    .meeting-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.4rem 0.4rem 0;
+    }
+    .meeting-title {
+        flex: 1 0 auto;
+        margin: 0;
+    }
+    /* clamp on the inner span: line-clamp on an element with padding
+       lets part of the next line show through the padding */
+    .meeting-title-text {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .meeting-stats {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 1.1rem;
+        font-size: 0.85rem;
+        padding-top: 0;
+        padding-bottom: 1rem;
+        flex-shrink: 0;
+    }
+    .meeting-stat {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem; /* space between icon and number */
+        white-space: nowrap;
+        line-height: 1;
+    }
+    .meeting-stat-icon {
+        display: inline-flex;
+        margin: 0;
+        padding: 0;
+    }
+    .meeting-stat svg {
+        display: block;
+        width: 1rem;
+        height: 1rem;
+    }
+    /* lucide icons have ~2px of built-in whitespace; nudge so the first
+       icon lines up optically with the title text */
+    .meeting-stats .meeting-stat:first-child {
+        margin-left: -0.125rem;
+    }
+    .meeting-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        padding-top: 0;
+    }
+
+    .pagination {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        justify-content: center;
+        align-items: center;
+        margin-top: 2rem;
+    }
+    .pagination .page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.5rem;
+        height: 2.5rem;
+        padding: 0 0.75rem;
+        border: 1px solid #d0d7de;
+        border-radius: 0.5rem;
+        background: #fff;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 500;
+        transition:
+            background-color 0.15s,
+            border-color 0.15s;
+    }
+    .pagination a.page-btn:hover {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+    }
+    .pagination .page-btn.disabled {
+        opacity: 0.4;
+    }
+    .pagination .page-info {
+        padding: 0 0.75rem;
+        color: #6b7280;
+    }
+</style>

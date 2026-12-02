@@ -1,0 +1,16 @@
+<div class="card flex-col gap-small padded">
+    <p class="subtitle uppercase"><slot name="title"></slot></p>
+    <div class="stat-row"><slot></slot></div>
+</div>
+
+<style webc:scoped>
+    .stat-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .stat-row > .stat-metric + .stat-metric {
+        border-left: 1px solid #ddd;
+        padding-left: 1rem;
+    }
+</style>

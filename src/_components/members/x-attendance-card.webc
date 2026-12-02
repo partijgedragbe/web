@@ -1,0 +1,57 @@
+<div class="card flex-col gap-small padded">
+    <p class="subtitle uppercase" data-i18n="voteParticipation">Stemdeelname</p>
+
+    <x-metric-card :@value="votes">
+        <span webc:nokeep @text="'/ ' + total"></span>
+        <span data-i18n="votes">stemmingen</span>
+    </x-metric-card>
+
+    <div class="attendance-bars">
+        <x-meter :@pct="pervote"
+            ><span data-i18n="perVote">Per stemming</span></x-meter
+        >
+        <x-meter :@pct="perday"
+            ><span data-i18n="perDay">Per dag</span></x-meter
+        >
+    </div>
+
+    <details class="attendance-note">
+        <summary>Hoe wordt stemdeelname berekend?</summary>
+        <p>
+            De Kamer publiceert geen aanwezigheden. Aanwezigheid wordt benaderd
+            via stemdeelname: het aandeel stemdagen (of stemmingen) waaraan een
+            lid sinds zijn/haar startdatum heeft deelgenomen. Er kunnen
+            legitieme redenen zijn voor afwezigheid, zoals ziekte, zwangerschap,
+            ouderschapsverlof of officiële verplichtingen.
+        </p>
+        <p>
+            De stemdeelname <em>per dag</em> laat elke stemdag evenveel
+            meetellen. De stemdeelname <em>per stemming</em> neemt elke
+            individuele stemming in rekening: afwezigheid op een drukke dag telt
+            zo harder door.
+        </p>
+    </details>
+</div>
+
+<style webc:scoped>
+    .attendance-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .attendance-note {
+        font-size: 0.82rem;
+        color: #555;
+        border-top: 1px solid #eee;
+        padding-top: 0.75rem;
+        margin-top: 0.25rem;
+    }
+    .attendance-note summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #333;
+    }
+    .attendance-note p {
+        margin: 0.5rem 0 0;
+    }
+</style>

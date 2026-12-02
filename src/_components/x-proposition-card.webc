@@ -1,0 +1,181 @@
+<script webc:setup>
+    const fallback = "#95a5a6";
+    const lower = (v) => String(v ?? "").toLowerCase();
+
+    const statusMap = {
+        Aangenomen: { key: "passed", cls: "on-positive" },
+        Verworpen: { key: "failed", cls: "on-negative" },
+        ZonderVoorwerp: { key: "withoutSubject", cls: "on-neutral" },
+    };
+
+    // per-instance logic lives in functions that take the proposition as an argument
+    const outcomeOf = (p) => statusMap[p.status];
+
+    const suffixOf = (p) =>
+        p.dossier_id && p.document_id
+            ? ` (${p.dossier_id}/${p.document_id})`
+            : "";
+
+    const authorsOf = (p, fractionColors = {}, hideAuthors) =>
+        hideAuthors === "true"
+            ? []
+            : (p.authors || []).map((a) => {
+                  const primary =
+                      fractionColors[a.fraction]?.primary || fallback;
+                  const secondary =
+                      fractionColors[a.fraction]?.secondary || fallback;
+                  return {
+                      government: a.name === "government",
+                      fractionHref: `/fractions/${slugify(a.fraction)}/`,
+                      label: normaliseFraction(a.fraction),
+                      style: `--bg: ${secondary}; color: ${primary}; background-color: ${secondary};`,
+                      name: a.name,
+                      memberHref: `/members/${slugify(a.name)}/`,
+                  };
+              });
+
+    const votesOf = (p) =>
+        (p.votes || []).map((vote) => ({
+            vote,
+            href: `/sessions/${vote.session_id}/meetings/p${vote.meeting_id}/votes/${vote.vote_id}/`,
+        }));
+
+    const votesLabelOf = (p) => {
+        const n = (p.votes || []).length;
+        return `${n} stemming${n > 1 ? "en" : ""}`;
+    };
+</script>
+
+<!-- alias the prop so the rest of the template can keep using `p` -->
+<template webc:nokeep webc:for="p of [proposition]">
+    <div class="card">
+        <div class="card-section">
+            <h3
+                :id="'proposition-' + p.proposition_id"
+                style="
+                    position: absolute;
+                    visibility: hidden;
+                    pointer-events: none;
+                "
+            >
+                <span
+                    webc:nokeep
+                    @text="'Voorstel: ' + p.title_nl + suffixOf(p)"
+                ></span>
+            </h3>
+
+            <div class="flex row">
+                <template webc:nokeep webc:if="p.document_type">
+                    <div class="category capitalize-first">
+                        <span :data-i18n="lower(p.document_type)"></span>
+                    </div>
+                    <div
+                        webc:if="outcomeOf(p)"
+                        :data-i18n="outcomeOf(p).key"
+                        :class="'category ' + outcomeOf(p).cls"
+                    ></div>
+                </template>
+            </div>
+
+            <div class="padding flex-col gap">
+                <p class="bold">
+                    <span
+                        :class="p.title_summary_nl ? 'hide-when-summary' : ''"
+                        @text="p.title_nl"
+                    ></span>
+                    <span
+                        webc:if="p.title_summary_nl"
+                        class="flex-row gap align-items:center summarized highlight show-when-summary"
+                    >
+                        <span webc:nokeep @text="p.title_summary_nl"></span>
+                        <x-ai-tooltip
+                            @i18n="topicSummaryExplanation"
+                        ></x-ai-tooltip>
+                    </span>
+                    <span webc:nokeep @text="suffixOf(p)"></span>
+                </p>
+
+                <div
+                    webc:if="authorsOf(p, $data.fractionColors, $data.hideauthors).length"
+                    class="flex-col"
+                >
+                    <p>Ingediend door</p>
+                    <p>
+                        <template
+                            webc:nokeep
+                            webc:for="a of authorsOf(p, $data.fractionColors, $data.hideauthors)"
+                        >
+                            <span webc:if="a.government"
+                                ><a href="/government/" data-i18n="government"
+                                    >overheid</a
+                                ></span
+                            >
+                            <template webc:nokeep webc:if="!a.government">
+                                <a
+                                    :href="a.fractionHref"
+                                    class="badge bold"
+                                    :style="a.style"
+                                    @text="a.label"
+                                ></a>
+                                <span
+                                    ><a :href="a.memberHref" @text="a.name"></a
+                                ></span>
+                            </template>
+                            <br />
+                        </template>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <template webc:nokeep webc:if="votesOf(p).length">
+            <div class="card-section padded">
+                <div class="flex-row gap">
+                    <p @text="votesLabelOf(p)"></p>
+                    <button
+                        class="show-more"
+                        :data-target="'votes-' + p.proposition_id"
+                    >
+                        <template
+                            webc:nokeep
+                            @html="lucide('chevron-down')"
+                        ></template>
+                    </button>
+                </div>
+            </div>
+
+            <div
+                :id="'votes-' + p.proposition_id"
+                class="card-section hidden votes-block"
+            >
+                <template webc:nokeep webc:for="item of votesOf(p)">
+                    <div class="card-section">
+                        <x-vote-card-proposition
+                            :@proposition="p"
+                            :@vote="item.vote"
+                        ></x-vote-card-proposition>
+                    </div>
+                    <a
+                        :href="item.href"
+                        class="flex-row justify-content:space-between card-section padded"
+                    >
+                        <p>Bekijk stemmingsdetails</p>
+                        <template
+                            webc:nokeep
+                            @html="lucide('chevron-right')"
+                        ></template>
+                    </a>
+                </template>
+            </div>
+        </template>
+
+        <a
+            webc:if="p.dossier_id"
+            :href="'/sessions/' + p.session_id + '/dossiers/' + p.dossier_id + '/'"
+            class="flex-row justify-content:space-between card-section padded"
+        >
+            <p @text="'Bekijk dossier ' + p.dossier_id"></p>
+            <template webc:nokeep @html="lucide('chevron-right')"></template>
+        </a>
+    </div>
+</template>

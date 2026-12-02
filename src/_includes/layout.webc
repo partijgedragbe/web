@@ -1,0 +1,245 @@
+<script webc:setup>
+    const siteUrl = "https://partijgedrag.be";
+    const pageUrl = siteUrl + $data.page.url;
+    const description = $data.description || $data.title;
+</script>
+
+<!doctype html>
+<html lang="nl">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+        <!-- METADATA -->
+        <meta name="generator" content="Eleventy v3.0.0" />
+        <meta name="author" content="Partijgedrag" />
+
+        <!-- CONTENT -->
+        <title @text="$data.title"></title>
+
+        <!-- SEARCH AND INDEXING -->
+        <meta name="robots" content="index,follow" />
+        <meta name="google" content="nositelinkssearchbox" />
+        <link
+            rel="canonical"
+            :href="'https://partijgedrag.be' + $data.page.url"
+        />
+        <meta name="description" :content="$data.description || $data.title" />
+
+        <!-- STRUCTURED DATA (JSON-LD) -->
+        <script type="application/ld+json" webc:keep>
+            {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                "@id": "https://partijgedrag.be/#organization",
+                "name": "Partijgedrag",
+                "url": "https://partijgedrag.be/",
+                "logo": "https://partijgedrag.be/web-app-manifest-512x512.png",
+                "sameAs": [
+                    "https://bsky.app/profile/partijgedrag.be",
+                    "https://instagram.com/partijgedragbe"
+                ]
+            }
+        </script>
+        <script type="application/ld+json" webc:keep>
+            {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                "@id": "https://partijgedrag.be/#website",
+                "url": "https://partijgedrag.be/",
+                "name": "Partijgedrag.be",
+                "description": "Volg het stemgedrag van Belgische partijen en parlementsleden in de Kamer van Volksvertegenwoordigers.",
+                "inLanguage": ["nl", "fr", "en"],
+                "publisher": { "@id": "https://partijgedrag.be/#organization" }
+            }
+        </script>
+        <!--
+          Note: no WebSite `potentialAction` (SearchAction) is included on purpose.
+          Adding one is what makes Google eligible to show the sitelinks search box,
+          which this site explicitly opts out of above via <meta name="google" content="nositelinkssearchbox">.
+        -->
+
+        <!-- OPEN GRAPH PROTOCOL -->
+        <meta property="og:url" :content="pageUrl" />
+        <meta property="og:title" :content="$data.title" />
+        <meta property="og:description" :content="description" />
+        <meta property="og:type" :content="$data.ogType || 'website'" />
+        <meta property="og:locale" content="nl_BE" />
+        <meta property="og:site_name" content="Partijgedrag" />
+        <template
+            webc:nokeep
+            @html="ogImage('./og-image.og.njk', { title: $data.title })"
+        ></template>
+
+        <!-- TWITTER -->
+        <meta name="twitter:title" :content="$data.title + ' · Partijgedrag'" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:description" :content="description" />
+
+        <!-- ICONS -->
+        <link
+            rel="icon"
+            type="image/png"
+            href="/favicon-96x96.png"
+            sizes="96x96"
+        />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="shortcut icon" href="/favicon.ico" />
+        <link
+            rel="apple-touch-icon"
+            sizes="180x180"
+            href="/apple-touch-icon.png"
+        />
+        <meta name="apple-mobile-web-app-title" content="Partijgedrag" />
+        <link rel="manifest" href="/site.webmanifest" />
+
+        <!-- COLORS -->
+        <meta name="theme-color" content="#ffffff" />
+
+        <link rel="stylesheet" href="/assets/css/reset.css" webc:keep />
+        <link rel="stylesheet" href="/assets/css/styles.css" webc:keep />
+        <link rel="stylesheet" href="/assets/css/layout.css" webc:keep />
+        <link rel="stylesheet" href="/assets/css/utilities.css" webc:keep />
+        <link rel="stylesheet" href="/assets/css/components.css" webc:keep />
+        <link rel="stylesheet" href="/assets/css/colors.css" webc:keep />
+        <style @raw="getBundle('css')" webc:keep></style>
+
+        <!-- FONTS -->
+        <link
+            rel="preload"
+            href="/assets/fonts/public-sans-v21-latin-regular.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
+        <style webc:keep>
+            @font-face {
+                font-display: swap;
+                font-family: "Public Sans";
+                font-style: normal;
+                font-weight: 400;
+                src: url("/assets/fonts/public-sans-v21-latin-regular.woff2")
+                    format("woff2");
+            }
+            @font-face {
+                font-display: swap;
+                font-family: "Public Sans";
+                font-style: normal;
+                font-weight: 500;
+                src: url("/assets/fonts/public-sans-v21-latin-500.woff2")
+                    format("woff2");
+            }
+            @font-face {
+                font-display: swap;
+                font-family: "Public Sans";
+                font-style: normal;
+                font-weight: 600;
+                src: url("/assets/fonts/public-sans-v21-latin-600.woff2")
+                    format("woff2");
+            }
+            @font-face {
+                font-display: swap;
+                font-family: "Public Sans";
+                font-style: normal;
+                font-weight: 700;
+                src: url("/assets/fonts/public-sans-v21-latin-700.woff2")
+                    format("woff2");
+            }
+            @font-face {
+                font-display: swap;
+                font-family: "Public Sans";
+                font-style: normal;
+                font-weight: 800;
+                src: url("/assets/fonts/public-sans-v21-latin-800.woff2")
+                    format("woff2");
+            }
+            @font-face {
+                font-display: swap;
+                font-family: "Public Sans";
+                font-style: normal;
+                font-weight: 900;
+                src: url("/assets/fonts/public-sans-v21-latin-900.woff2")
+                    format("woff2");
+            }
+            @font-face {
+                font-family: "Public Sans Fallback";
+                src: local(Arial);
+                size-adjust: 103%;
+                ascent-override: 94%;
+                descent-override: 18%;
+                line-gap-override: 0%;
+            }
+        </style>
+
+        <!-- TRANSLATIONS -->
+        <script
+            id="i18n-data"
+            type="application/json"
+            @raw="translationsJson"
+            webc:keep
+        ></script>
+        <script src="/assets/js/i18n.js" defer webc:keep></script>
+
+        <!-- SUMMARY TOGGLE -->
+        <script src="/assets/js/summary.js" defer webc:keep></script>
+
+        <!-- PAGEFIND SEARCH -->
+        <link
+            href="/pagefind/pagefind-component-ui.css"
+            rel="stylesheet"
+            webc:keep
+        />
+        <script
+            src="/pagefind/pagefind-component-ui.js"
+            type="module"
+            webc:keep
+        ></script>
+
+        <!-- ANALYTICS -->
+        <script
+            data-goatcounter="https://partijgedrag.goatcounter.com/count"
+            async
+            src="https://gc.zgo.at/count.js"
+            webc:keep
+        ></script>
+
+        <!-- TURNSTILE -->
+        <link rel="preconnect" href="https://challenges.cloudflare.com" />
+        <script
+            src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            async
+            defer
+            webc:keep
+        ></script>
+    </head>
+    <body>
+        <x-header></x-header>
+        <main @raw="content"></main>
+        <x-footer></x-footer>
+
+        <section id="summary-mode">
+            <div class="flex-row gap align-items:center tab outlined">
+                <div class="flex-row gap-small align-items:center">
+                    <template
+                        webc:nokeep
+                        @html="lucide('bot-message-square')"
+                    ></template>
+                    <p id="summary-mode-label" data-i18n="summarizedMode">
+                        summarized mode
+                    </p>
+                </div>
+                <label class="toggle">
+                    <input
+                        type="checkbox"
+                        id="summaryModeSwitch"
+                        aria-labelledby="summary-mode-label"
+                    />
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </section>
+
+        <!-- JS from components (the footer's newsletter handler) -->
+        <script @raw="getBundle('js')" webc:keep></script>
+    </body>
+</html>

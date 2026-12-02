@@ -1,0 +1,202 @@
+---
+layout: meeting.webc
+i18nHeader: "commissionMeetingHeader"
+i18nSubheader: "commissionMeetingSubHeader"
+pagination:
+    data: collections.commissionMeetings
+    size: 1
+    alias: meeting
+    addAllPagesToCollections: true
+---
+
+<script webc:setup>
+    const meeting = $data.meeting;
+    const paddedId = String(meeting.meeting_id).padStart(3, "0");
+    const documentId = `IC${paddedId}X`;
+    const dateText = date(meeting.date);
+    const sourceUrl = `https://www.dekamer.be/doc/CCRI/html/${meeting.session_id}/ic${paddedId}x.html`;
+
+    const eventSchema = {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        name: `Commissievergadering ${meeting.commission_type} op ${dateText}`,
+        startDate: `${isoDate(meeting.date)}T${meeting.start_time.replace("h", ":")}`,
+        endDate: isoEndDateTime(
+            meeting.date,
+            meeting.start_time,
+            meeting.end_time,
+        ),
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        eventStatus: "https://schema.org/EventScheduled",
+        location: {
+            "@type": "Place",
+            name: "Paleis der Natie",
+            address: {
+                "@type": "PostalAddress",
+                streetAddress: "Natieplein 2",
+                addressLocality: "Brussel",
+                postalCode: "1008",
+                addressCountry: "BE",
+            },
+        },
+        organizer: {
+            "@type": "GovernmentOrganization",
+            name: "Belgische Kamer van Volksvertegenwoordigers",
+            url: "https://www.dekamer.be",
+        },
+        url: `https://partijgedrag.be/sessions/${meeting.session_id}/meetings/c${meeting.meeting_id}/`,
+    };
+
+    const pagefindTitle = `Commissievergadering op ${dateText} (${meeting.commission_type}) (${documentId})`;
+
+    // ---------- details ----------
+    const startText = ` ${meeting.start_time} `;
+    const endText = ` ${meeting.end_time} (${duration(meeting.start_time, meeting.end_time)})`;
+    const chairs = (meeting.chairs || []).map((c) => ({
+        name: c.name,
+        href: `/members/${slugify(c.name)}/`,
+    }));
+
+    // ---------- questions ----------
+    const topicsData = $data.topics || {};
+    const questions = meeting.questions || [];
+    const questionItems = questions.map((question) => ({
+        question,
+        topic: countTopics([question], topicsData)?.[0]?.[0],
+    }));
+</script>
+
+<!-- STRUCTURED DATA -->
+<x-json-ld :@schema="eventSchema"></x-json-ld>
+
+<!-- PAGEFIND METADATA -->
+<span
+    style="display: none"
+    data-pagefind-meta="title"
+    @text="pagefindTitle"
+></span>
+<span
+    style="display: none"
+    data-pagefind-body
+    @text="'Alle vragen van vergadering ' + documentId + '.'"
+></span>
+
+<section id="commission-meeting">
+    <div class="flex-col gap">
+        <!-- INFO -->
+        <div class="card">
+            <div class="card-section padded flex-col gap-small">
+                <!-- HEADER -->
+                <div class="flex-row justify-content:space-between">
+                    <h2
+                        id="overzicht"
+                        @text="'Commissie ' + meeting.commission_type"
+                    ></h2>
+                    <a
+                        :href="sourceUrl"
+                        target="_blank"
+                        rel="noopener"
+                        class="flex-row gap-small align-items:center outlined padded-tight rounded"
+                    >
+                        <template
+                            webc:nokeep
+                            @html="lucide('external-link')"
+                        ></template>
+                        <span>Bron</span>
+                    </a>
+                </div>
+
+                <div class="flex-col gap">
+                    <p>Alles over deze commissievergadering.</p>
+                </div>
+            </div>
+
+            <!-- DETAILS -->
+            <div class="card-section padded">
+                <div class="flex-col gap">
+                    <div class="flex-row flex-wrap gap align-items:center">
+                        <!-- MEETING ID -->
+                        <div class="flex-row align-items:center">
+                            <span
+                                class="icon-muted"
+                                @html="icon('lucide:file-text')"
+                            ></span>
+                            <span class="text-muted" @text="documentId"></span>
+                        </div>
+
+                        <!-- DURATION -->
+                        <div class="flex-row align-items:center">
+                            <span
+                                class="icon-muted"
+                                @html="icon('lucide:clock')"
+                            ></span>
+                            <span class="text-muted capitalize-first">
+                                <span data-i18n="from">van</span
+                                ><span webc:nokeep @text="startText"></span
+                                ><span data-i18n="until">tot</span
+                                ><span webc:nokeep @text="endText"></span>
+                            </span>
+                        </div>
+
+                        <!-- CHAIR -->
+                        <div class="flex-row align-items:center">
+                            <span
+                                class="icon-muted"
+                                @html="icon('lucide:user')"
+                            ></span>
+                            <span class="text-muted">
+                                Voorgezeten door
+                                <template
+                                    webc:nokeep
+                                    webc:for="chair of chairs"
+                                >
+                                    <a
+                                        :href="chair.href"
+                                        @text="chair.name"
+                                    ></a>
+                                    <span webc:nokeep> </span>
+                                </template>
+                            </span>
+                        </div>
+
+                        <!-- QUESTIONS -->
+                        <div class="flex-row align-items:center">
+                            <span
+                                class="icon-muted"
+                                @html="icon('lucide:message-circle-question')"
+                            ></span>
+                            <span
+                                class="text-muted"
+                                @text="questions.length + ' vragen'"
+                            ></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section data-pagefind-body>
+        <!-- QUESTIONS -->
+        <h2 id="mondelinge-vragen" class="capitalize" data-i18n="oralQuestions">
+            Mondelinge vragen
+        </h2>
+        <p webc:if="!questions.length" data-i18n="noQuestions">
+            Er werden geen vragen gesteld tijdens deze vergadering.
+        </p>
+        <template webc:nokeep webc:else>
+            <p data-i18n="questionsDescription">
+                De vragen die gesteld werden tijdens deze vergadering.
+            </p>
+            <ul class="flex-col gap padding:0">
+                <li webc:for="item of questionItems" class="question-container">
+                    <x-question-card
+                        :@question="item.question"
+                        :@topic="item.topic"
+                        @nolink="true"
+                    ></x-question-card>
+                </li>
+            </ul>
+        </template>
+    </section>
+</section>

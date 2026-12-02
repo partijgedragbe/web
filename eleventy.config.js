@@ -9,22 +9,11 @@ import lucideIcons from "@grimlink/eleventy-plugin-lucide-icons";
 import pluginToc from "eleventy-plugin-toc";
 import * as pagefind from "pagefind";
 import EleventyPluginOgImage from "eleventy-plugin-og-image";
+import webc from "@11ty/eleventy-plugin-webc";
 
-export default async function (eleventyConfig) {
-  // Pass through assets
-  eleventyConfig.addPassthroughCopy({
-    "./src/assets/icons": "/",
-  });
-  eleventyConfig.addPassthroughCopy({ "./src/assets/js": "assets/js" });
-  eleventyConfig.addPassthroughCopy({ "./src/assets/css": "assets/css" });
-  eleventyConfig.addPassthroughCopy({ "./src/assets/fonts": "assets/fonts" });
-  eleventyConfig.addPassthroughCopy({ "./src/metadata/": "metadata" });
-  eleventyConfig.addPassthroughCopy("robots.txt");
-  eleventyConfig.addPassthroughCopy("llms.txt");
-  eleventyConfig.addPassthroughCopy("sitemap.xsl");
-  eleventyConfig.addPassthroughCopy("google20354ba7c9e75d27.html");
-
+export default function (eleventyConfig) {
   // Plugins
+  eleventyConfig.addPlugin(webc, { components: "src/_components/**/*.webc" });
   eleventyConfig.addPlugin(pluginRss);
   eleventyConfig.addPlugin(pluginFilters);
   eleventyConfig.addPlugin(pluginToc, {
@@ -90,6 +79,35 @@ export default async function (eleventyConfig) {
     },
   });
 
+  // Files to output directly
+  eleventyConfig.addPassthroughCopy({
+    "./src/assets/icons": "/",
+  });
+  eleventyConfig.addPassthroughCopy({ "./src/assets/js": "assets/js" });
+  eleventyConfig.addPassthroughCopy({ "./src/assets/css": "assets/css" });
+  eleventyConfig.addPassthroughCopy({ "./src/assets/fonts": "assets/fonts" });
+  eleventyConfig.addPassthroughCopy({ "./src/metadata/": "metadata" });
+  eleventyConfig.addPassthroughCopy("robots.txt");
+  eleventyConfig.addPassthroughCopy("llms.txt");
+  eleventyConfig.addPassthroughCopy("sitemap.xsl");
+  eleventyConfig.addPassthroughCopy("google20354ba7c9e75d27.html");
+
+  eleventyConfig.addTransform("toc", function (html) {
+    if (!this.page.outputPath?.endsWith(".html")) return html;
+    if (!html.includes("data-toc-placeholder")) return html;
+
+    const toc = eleventyConfig.getFilter("toc");
+
+    // Build the TOC from the article only, so the aside's own <h2>s are excluded
+    const article = html.match(/<article[\s\S]*?<\/article>/)?.[0] ?? "";
+    const tocHtml = toc(article);
+
+    return html.replace(
+      /<div data-toc-placeholder(?:="")?><\/div>/,
+      () => tocHtml, // function form avoids `$` in the HTML being treated as a replacement pattern
+    );
+  });
+
   // Pagefind (search), runs after eleventy has built the site
   // https://pagefind.app/docs/node-api/
   eleventyConfig.on("eleventy.after", async function ({ dir }) {
@@ -114,24 +132,36 @@ export default async function (eleventyConfig) {
     );
   });
 
-  // Collections.
-  eleventyConfig.addCollection("members", function (collectionApi) {
-    // return [];
-    return collectionApi.items[0].data.members.members.map((member) => ({
-      ...member,
-    }));
-  });
-
-  eleventyConfig.addCollection("votes", function (collectionApi) {
-    // return [];
-    const votes = collectionApi.items[0].data.votes.votes.map((vote) => ({
-      ...vote,
-    }));
-    return votes;
-  });
+  eleventyConfig.addJavaScriptFunction(
+    "badgeStyle",
+    (colors, fraction, bgVar = false) => {
+      const fallback = "#95a5a6";
+      const primary = colors?.[fraction]?.primary || fallback;
+      const secondary = colors?.[fraction]?.secondary || fallback;
+      return `${
+        bgVar ? `--bg: ${secondary}; ` : ""
+      }color: ${primary}; background-color: ${secondary};`;
+    },
+  );
 
   eleventyConfig.addCollection("posts", (collection) => {
     return collection.getFilteredByGlob("**/blog/**/*.md");
+  });
+
+  eleventyConfig.addCollection(
+    "sitemap",
+    (api) =>
+      api.getAll().filter((item) => {
+        const val = item.data.sitemap;
+        return val === true || val === "true";
+      }),
+  );
+
+  // Parliamentary data sources.
+  eleventyConfig.addCollection("members", function (collectionApi) {
+    return collectionApi.items[0].data.members.members.map((member) => ({
+      ...member,
+    }));
   });
 
   eleventyConfig.addCollection("commissions", function (collectionApi) {
@@ -145,23 +175,21 @@ export default async function (eleventyConfig) {
   });
 
   eleventyConfig.addCollection("meetings", function (collectionApi) {
+    return [];
     return collectionApi.items[0].data.meetings.meetings
       .map((meeting) => ({ ...meeting }));
   });
 
   eleventyConfig.addCollection("plenaryMeetings", function (collectionApi) {
+    return [];
     const meetings = collectionApi.items[0].data.meetings.meetings
       .filter((m) => m.type === "plenary")
       .map((m) => ({ ...m }));
-
-    // CRITICAL: ensure correct order (by date + time fallback)
     meetings.sort((a, b) => {
       const aTime = new Date(`${a.date}T${a.start_time}`);
       const bTime = new Date(`${b.date}T${b.start_time}`);
       return aTime - bTime;
     });
-
-    // attach prev/next
     return meetings.map((meeting, index) => {
       return {
         ...meeting,
@@ -174,7 +202,7 @@ export default async function (eleventyConfig) {
   });
 
   eleventyConfig.addCollection("commissionMeetings", function (collectionApi) {
-    // return [];
+    return [];
     return collectionApi.items[0].data.meetings.meetings
       .filter((meeting) => meeting.type === "commission")
       .map((meeting) => ({ ...meeting }));
@@ -187,33 +215,8 @@ export default async function (eleventyConfig) {
     }));
   });
 
-  eleventyConfig.addCollection("mainTopics", function (collectionApi) {
-    // return [];
-    const topicsData = collectionApi.items[0].data.topics;
-
-    return Object.keys(topicsData).map((mainTopicKey) => {
-      const mainTopicData = topicsData[mainTopicKey];
-
-      return {
-        type: "main",
-        name: mainTopicKey,
-        label: mainTopicData.nl || mainTopicKey,
-        icon: mainTopicData.icon || "",
-        keywords: mainTopicData.keywords || [],
-      };
-    });
-  });
-
-  eleventyConfig.addCollection(
-    "sitemap",
-    (api) =>
-      api.getAll().filter((item) => {
-        const val = item.data.sitemap;
-        return val === true || val === "true";
-      }),
-  );
-
   // Watch targets
+  eleventyConfig.addWatchTarget("src/_components");
   eleventyConfig.addWatchTarget("src/_includes");
   eleventyConfig.addWatchTarget("src/content");
   eleventyConfig.addWatchTarget("./src/assets");

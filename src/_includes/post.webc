@@ -1,0 +1,52 @@
+---
+layout: layout.webc
+sitemap: true
+templateEngineOverride: njk,md
+ogType: article
+---
+
+<script webc:setup>
+    const pageUrl = "https://partijgedrag.be" + $data.page.url;
+    const published = isoDate($data.page.date);
+
+    // "<" escaped so the JSON can't close the script tag
+    const blogPostingJson = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: $data.title,
+        description: $data.description || $data.subtitle || "",
+        url: pageUrl,
+        datePublished: published,
+        dateModified: published,
+        inLanguage: "nl",
+        author: {
+            "@type": "Organization",
+            name: "Partijgedrag",
+            url: "https://partijgedrag.be/",
+        },
+        publisher: {
+            "@type": "Organization",
+            name: "Partijgedrag",
+            url: "https://partijgedrag.be/",
+            logo: {
+                "@type": "ImageObject",
+                url: "https://partijgedrag.be/web-app-manifest-512x512.png",
+            },
+        },
+        mainEntityOfPage: {
+            "@type": "WebPage",
+            "@id": pageUrl,
+        },
+    }).replace(/</g, "\\u003c");
+</script>
+
+<!-- STRUCTURED DATA -->
+<script type="application/ld+json" @raw="blogPostingJson" webc:keep></script>
+
+<x-page-header></x-page-header>
+
+<div class="center-grid">
+    <div class="center-grid-content">
+        <article @raw="content"></article>
+    </div>
+</div>

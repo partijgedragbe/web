@@ -1,0 +1,100 @@
+---
+layout: page
+permalink: "privacy/"
+title: "Uw privacy bij Partijgedrag"
+description: "Bekijk de privacy policy van Partijgedrag. Een overzicht over de verzamelde data en de bedoeling ervan."
+i18nHeader: "privacyHeader"
+i18nSubheader: "privacySubheader"
+---
+
+<section id="privacy">
+    <!-- ABOUT -->
+    <p>
+        Uw persoonlijke gebruik van deze site blijft privé. Wij vragen nergens
+        om uw gegevens en verzamelen zo min mogelijk informatie.
+    </p>
+
+    <!-- FAQ -->
+    <h2 data-i18n="qanda" class="capitalize-first">Vraag en Antwoord</h2>
+    <ul class="faq-list">
+        <li class="card padded flex-col">
+            <details>
+                <summary>Worden er analytics bijgehouden?</summary>
+                <p>
+                    Deze website gebruikt
+                    <a
+                        href="https://www.goatcounter.com/help/gdpr"
+                        target="_blank"
+                        >GoatCounter</a
+                    >
+                    om op een anonieme manier bij te houden hoeveel keer een
+                    pagina bezocht is. Geen persoonlijke data wordt verzameld en
+                    er wordt geen informatie gedeeld met 3e partijen.
+                </p>
+            </details>
+        </li>
+
+        <li class="card padded flex-col">
+            <details>
+                <summary>Waar wordt deze website gehost?</summary>
+                <p>
+                    Deze website wordt gehost op
+                    <a
+                        href="https://www.cloudflare.com/privacypolicy/"
+                        target="_blank"
+                        >Cloudflare</a
+                    >. Als onderdeel van de dienstverlening verwerkt Cloudflare
+                    verbindingsgegevens zoals IP-adressen om de website te
+                    kunnen leveren.
+                </p>
+            </details>
+        </li>
+
+        <li class="card padded flex-col">
+            <details>
+                <summary>Cloudflare Turnstile</summary>
+                <p>
+                    Om het feedbackformulier te beschermen tegen geautomatiseerd
+                    misbruik gebruikt deze site
+                    <a
+                        href="https://www.cloudflare.com/products/turnstile/"
+                        target="_blank"
+                        >Cloudflare Turnstile</a
+                    >. Cloudflare kan hierbij technische gegevens verwerken
+                    zoals IP-adres en browserkenmerken. Dit gebeurt op basis van
+                    gerechtvaardigd belang (Art. 6(1)(f) AVG) en valt onder het
+                    <a
+                        href="https://www.cloudflare.com/trust-hub/gdpr/"
+                        target="_blank"
+                        >EU–VS Data Privacy Framework</a
+                    >.
+                </p>
+            </details>
+        </li>
+
+        <li class="card padded flex-col">
+            <details>
+                <summary>Wordt er data opgeslagen in mijn browser?</summary>
+                <p>
+                    Uw geselecteerde taal wordt opgeslagen in de local storage
+                    van uw browser, zodat de juiste taal getoond wordt bij het
+                    herladen van de pagina. Deze gegevens verlaten uw apparaat
+                    niet en zijn niet toegankelijk voor ons.
+                </p>
+            </details>
+        </li>
+
+        <li class="card padded flex-col">
+            <details>
+                <summary>Wat gebeurt er met feedback?</summary>
+                <p>
+                    Er wordt geen identificerende informatie opgeslagen bij het
+                    gebruik van het feedbackformulier (tenzij informatie die u
+                    zelf ingeeft in het bericht). Feedbackberichten worden na
+                    het lezen ervan verwijderd uit de database en niet
+                    bijgehouden.
+                </p>
+            </details>
+        </li>
+    </ul>
+</section>

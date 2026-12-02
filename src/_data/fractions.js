@@ -1,5 +1,6 @@
 import { hashText } from "./lib/utils.js";
 import { readParquets, withParquets } from "./lib/duckdb.js";
+import { age, normaliseFraction, slugify } from "../_config/_helpers.js";
 
 const FILES = {
   members: "src/data/members.parquet",
@@ -246,8 +247,70 @@ export default async function () {
         });
       });
 
-      Object.values(fractions).forEach((p) => {
-        p.members = Array.from(p.members);
+      const isActive = (m) => String(m.active) === "true";
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+      Object.values(fractions).forEach((f) => {
+        f.members = Array.from(f.members);
+
+        f.label = normaliseFraction(f.name);
+        f.slug = slugify(f.name);
+        f.activeLabel = plural(
+          f.members.filter(isActive).length,
+          "actief lid",
+          "actieve leden",
+        );
+
+        const count = (n) => ({ text: String(n) });
+
+        f.facts = [
+          {
+            icon: "lucide:users",
+            label: "Actieve leden",
+            values: [count(f.members.filter(isActive).length)],
+          },
+          {
+            icon: "lucide:message-circle-question",
+            label: "Vragen",
+            values: [count(f.questions.length)],
+          },
+          {
+            icon: "lucide:lightbulb",
+            label: "Voorstellen",
+            values: [count(f.propositions.length)],
+          },
+        ].filter((fact) =>
+          fact.values.length && fact.values.every((v) => v.text)
+        );
+
+        f.memberRows = f.members.map((m) => {
+          const name = `${m.first_name} ${m.last_name}`;
+          return {
+            href: `/members/${slugify(m.first_name)}-${slugify(m.last_name)}/`,
+            name: m.date_of_birth ? `${name} (${age(m.date_of_birth)})` : name,
+            constituency: m.constituency ?? "",
+            inactive: !isActive(m),
+            active: String(m.active ?? ""),
+            fraction: f.name,
+          };
+        });
+
+        f.pagefindText =
+          `Alles over de fractie ${f.label}. Bekijk stemmingen, vragen en wetsvoorstellen. Leden zijn: ${
+            f.members.map((m) => `${m.first_name} ${m.last_name}`).join(", ")
+          }`;
+
+        f.schema = {
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: f.label,
+          url: `https://partijgedrag.be/fractions/${f.slug}/`,
+          memberOf: {
+            "@type": "GovernmentOrganization",
+            name: "Belgische Kamer van Volksvertegenwoordigers",
+            url: "https://www.dekamer.be",
+          },
+        };
       });
 
       return Object.values(fractions);

@@ -13,6 +13,10 @@ export default {
     newsSubtitle:
       "Every Thursday, Members of Parliament meet for the plenary session. Throughout the week, committee meetings are also held on more specific topics. Below you can see which meetings have been held recently.",
     seeMeetingDetails: "View the full report",
+    // INDEX - DOSSIERS
+    dossiersTitle: "Parlementaire dossiers",
+    dossiersSubtitle:
+      "In De Kamer worden wetsvoorstellen ingediend door parlementsleden. Deze worden besproken en gestemd. Bekijk hier resultaten van parlementaire dossiers en stemmingen in De Kamer.",
     // INDEX - LINKS
     linksTitle: "Reports and information",
     linksSubtitle: "An overview of all documents and reports from the Chamber.",
@@ -79,6 +83,7 @@ export default {
     // FRACTIONS
     "n-va": "N-VA",
     // GENERAL WORDS
+    page: "page",
     from: "from",
     until: "until",
     attendance: "attendance",
@@ -497,8 +502,12 @@ export default {
     // INDEX - NEWS
     newsTitle: "Nieuws uit De Kamer",
     newsSubtitle:
-      "Elke donderdag komen de kamerleden samen tijdens de plenaire vergadering. Doorheen de week vinden ook commissievergaderingen plaats over specifiekere onderwerpen. Hierond ziet u welke vergadering recent werden gehouden.",
+      "Elke donderdag komen de kamerleden samen tijdens de plenaire vergadering. Doorheen de week vinden ook commissievergaderingen plaats over specifiekere onderwerpen. Hieronder ziet u welke vergadering recent werden gehouden.",
     seeMeetingDetails: "Bekijk het volledig verslag",
+    // INDEX - DOSSIERS
+    dossiersTitle: "Parlementaire dossiers",
+    dossiersSubtitle:
+      "In De Kamer worden wetsvoorstellen ingediend door parlementsleden. Deze worden besproken en gestemd. Bekijk hier resultaten van parlementaire dossiers en stemmingen in De Kamer.",
     // INDEX - LINKS
     linksTitle: "Verslagen en informatie",
     linksSubtitle:
@@ -569,6 +578,7 @@ export default {
     // FRACTIES
     "n-va": "N-VA",
     // GENERAL WORDS
+    page: "pagina",
     from: "van",
     until: "tot",
     attendance: "aanwezigheid",
@@ -734,7 +744,8 @@ export default {
       "Details van de commisievergadering op {date} ({time_of_day}), met besproken agendapunten, vragen en stemmingen.",
     // DOSSIERS
     dossiersHeader: "Dossiers",
-    dossiersSubheader: "Dossiers van de Belgische Kamer.",
+    dossiersSubheader:
+      "In De Kamer worden wetsvoorstellen ingediend door parlementsleden. Deze worden besproken en gestemd. Bekijk hier resultaten van parlementaire dossiers en stemmingen in De Kamer.",
     // DOSSIER
     dossierHeader: "{title}",
     dossierSubHeader: "Bekijk alles over dossier {id}. {title}",

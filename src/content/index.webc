@@ -1,0 +1,862 @@
+---
+permalink: "/"
+sitemap: true
+redirect_from:
+    - "/sessions/56/"
+    - "/sessions/"
+title: "Hoe stemt het Belgische parlement?"
+description: "Volg het stemgedrag van Belgische partijen en parlementsleden. Ontdek hoe fracties en kamerleden stemmen over wetten en dossiers."
+---
+
+<script webc:setup>
+    const sessionId = 56;
+
+    // MEETINGS
+    const allMeetings = $data.meetings?.meetings || [];
+    const [plenary, plenary2, plenary3] = activePlenaries(allMeetings);
+    const commission = allMeetings.find((m) => m.type === "commission");
+
+    const commissionType = commission?.commission_type || "";
+    const commissionName =
+        $data.commissions?.[commissionType]?.name || commissionType;
+    const chair = commission?.chairs?.[0]?.name;
+    const commissionDate = commission ? date(commission.date) : "";
+
+    const venue = {
+        "@type": "Place",
+        name: "Paleis der Natie",
+        address: {
+            "@type": "PostalAddress",
+            streetAddress: "Natieplein 2",
+            addressLocality: "Brussel",
+            postalCode: "1008",
+            addressCountry: "BE",
+        },
+    };
+
+    const organizer = {
+        "@type": "GovernmentOrganization",
+        name: "Belgische Kamer van Volksvertegenwoordigers",
+        url: "https://www.dekamer.be",
+    };
+
+    const buildEvent = ({ name, description, meeting, prefix }) => ({
+        "@context": "https://schema.org",
+        "@type": "Event",
+        name,
+        ...(description ? { description } : {}),
+        startDate: `${isoDate(meeting.date)}T${meeting.start_time.replace("h", ":")}`,
+        endDate: isoEndDateTime(
+            meeting.date,
+            meeting.start_time,
+            meeting.end_time,
+        ),
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        eventStatus: "https://schema.org/EventScheduled",
+        location: venue,
+        organizer,
+        url: `https://partijgedrag.be/sessions/${sessionId}/meetings/${prefix}${meeting.meeting_id}/`,
+    });
+
+    const events = [
+        ...[plenary, plenary2].filter(Boolean).map((meeting) =>
+            buildEvent({
+                name:
+                    "Plenaire vergadering van de Kamer van Volksvertegenwoordigers op " +
+                    date(meeting.date),
+                description: meetingDescription(meeting),
+                meeting,
+                prefix: "p",
+            }),
+        ),
+        commission &&
+            buildEvent({
+                name: `Commissievergadering ${commission.commission_type} op ${commissionDate}`,
+                meeting: commission,
+                prefix: "c",
+            }),
+    ].filter(Boolean);
+
+    const eventJson = events.map((e) =>
+        JSON.stringify(e).replace(/</g, "\\u003c"),
+    );
+
+    const slides = [
+        {
+            src: "../assets/img/1.png",
+            alt: "Beschrijving van afbeelding 1",
+            href: "/sessions/56/",
+        },
+        { src: "../assets/img/2.png", alt: "Beschrijving van afbeelding 2" },
+        {
+            src: "../assets/img/3.png",
+            alt: "Beschrijving van afbeelding 3",
+            href: "/members/",
+        },
+    ];
+
+    const quickLinks = [
+        {
+            href: "/meetings/",
+            icon: "calendar-days",
+            key: "meetings",
+            label: "Vergaderingen",
+            descKey: "linksMeetingsDescription",
+            desc: "Bekijk de verslagen alle plenaire en commissievergaderingen.",
+        },
+        {
+            href: "/members/",
+            icon: "user-round",
+            key: "chamberMembers",
+            label: "Kamerleden",
+            descKey: "linksMembersDescription",
+            desc: "Bekijk de 150 kamerleden die zetelen in het federaal parlement.",
+        },
+        {
+            href: "/fractions/",
+            icon: "users",
+            key: "fractions",
+            label: "Fracties",
+            descKey: "linksFractionsDescription",
+            desc: "Bekijk de 12 partijen die actief zijn in het federaal parlement.",
+        },
+        {
+            href: "/dossiers/",
+            icon: "paperclip",
+            key: "dossiers",
+            label: "Dossiers",
+            descKey: "linksDossiersDescription",
+            desc: "Bekijk alle dossiers waarover de kamerleden hebben gestemd.",
+        },
+        {
+            href: "/lobby/",
+            icon: "euro",
+            key: "lobbyRegister",
+            label: "Lobbyregister",
+            descKey: "linksLobbyDescription",
+            desc: "Bekijk alle bedrijven en organisaties die het wetgevingsproces beïnvloeden.",
+        },
+        {
+            href: "https://www.belgium.be/en/about_belgium/government/federal_authorities/federal_government/composition_government",
+            icon: "landmark",
+            key: "federalGovernment",
+            label: "Federale regering",
+            descKey: "linksGovernmentDescription",
+            desc: "Bekijk alle ministers in de federale regering.",
+        },
+        {
+            href: "/commissions/",
+            icon: "search",
+            key: "commissions",
+            label: "Commissies",
+            descKey: "linksCommissionsDescription",
+            desc: "Bekijk alle commissies en hun leden.",
+        },
+    ];
+
+    const months = [
+        "jan",
+        "feb",
+        "mrt",
+        "apr",
+        "mei",
+        "jun",
+        "jul",
+        "aug",
+        "sep",
+        "oct",
+        "nov",
+        "dec",
+    ];
+    const weekdays = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+    const recess = [
+        [46, 50],
+        [96, 99],
+        [123, 127],
+        [199, 251],
+        [298, 304],
+        [354, 364],
+    ];
+    const isRecess = (day) =>
+        recess.some(([from, to]) => day >= from && day <= to);
+
+    const commissionsByDay = $data.meetings?.commissionsByDay || {};
+    const meetingsByDay = $data.meetings?.meetingsByDay || {};
+
+    const squares = Array.from({ length: 365 }, (_, day) => {
+        const cGroup = commissionsByDay[day];
+        const mGroup = meetingsByDay[day];
+        if (isRecess(day)) return { cls: "recess", level: 0, title: "Reces" };
+        if (cGroup) {
+            return {
+                cls: "commission",
+                level: cGroup.length,
+                title: `${cGroup.length} commissievergaderingen op ${date(cGroup[0].date, "YYYY-MM-DD")}`,
+            };
+        }
+        if (mGroup) {
+            return {
+                cls: "meeting",
+                level: mGroup.length,
+                title: `${mGroup.length} plenaire vergaderingen op ${date(mGroup[0].date, "YYYY-MM-DD")}`,
+            };
+        }
+        return { cls: "", level: 0, title: "" };
+    });
+</script>
+
+<!-- HERO -->
+<section id="hero" class="center-grid primary">
+    <div class="center-grid-content flex-col gap">
+        <h1>Partijgedrag België</h1>
+        <h2 data-i18n="heroTitle" style="margin: 0">
+            Hoe stemt het Belgische parlement?
+        </h2>
+        <p data-i18n="heroSubtitle1">
+            In het federaal parlement stemmen verkozen vertegenwoordigers over
+            wetten die uw leven rechtstreeks beïnvloeden.
+        </p>
+        <p data-i18n="heroSubtitle2">
+            Ontdek hier hoe u vertegenwoordigd wordt in De Kamer.
+        </p>
+
+        <ul class="hero-stats">
+            <li>
+                <div class="number">20,000+</div>
+                <div class="label" data-i18n="heroStat1">
+                    Documenten geanalyseerd
+                </div>
+            </li>
+            <li>
+                <div class="number">2024-2026</div>
+                <div class="label" data-i18n="heroStat2">Periode van data</div>
+            </li>
+            <li>
+                <div class="number">100%</div>
+                <div class="label" data-i18n="heroStat3">
+                    Transparant en onafhankelijk
+                </div>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<div class="center-grid">
+    <div class="center-grid-content">
+        <script
+            webc:for="json of eventJson"
+            type="application/ld+json"
+            @raw="json"
+            webc:keep
+        ></script>
+
+        <!-- NEWS -->
+        <h2 data-i18n="newsTitle">Nieuws uit De Kamer</h2>
+        <p data-i18n="newsSubtitle">
+            Bekijk recente plenaire vergaderingen en commissievergaderingen.
+        </p>
+
+        <x-swipe-row>
+            <x-plenary-news-item
+                webc:if="plenary"
+                :@meeting="plenary"
+                :@session="sessionId"
+            ></x-plenary-news-item>
+            <x-plenary-news-item
+                webc:if="plenary2"
+                :@meeting="plenary2"
+                :@session="sessionId"
+            ></x-plenary-news-item>
+            <x-plenary-news-item
+                webc:if="plenary3"
+                :@meeting="plenary3"
+                :@session="sessionId"
+            ></x-plenary-news-item>
+        </x-swipe-row>
+
+        <hr />
+
+        <!-- DOSSIERS -->
+        <h2 data-i18n="dossiersTitle">Parlementaire dossiers</h2>
+        <p data-i18n="dossiersSubtitle">
+            Bekijk resultaten van parlementaire dossiers en stemmingen in De
+            Kamer.
+        </p>
+
+        <x-swipe-row>
+            <div webc:for="slide of slides" class="swipeable-item">
+                <a webc:if="slide.href" :href="slide.href">
+                    <img
+                        :src="slide.src"
+                        :alt="slide.alt"
+                        width="1200"
+                        height="675"
+                        loading="lazy"
+                        draggable="false"
+                    />
+                </a>
+                <img
+                    webc:else
+                    :src="slide.src"
+                    :alt="slide.alt"
+                    width="1200"
+                    height="675"
+                    loading="lazy"
+                    draggable="false"
+                />
+            </div>
+        </x-swipe-row>
+
+        <!-- INSTAGRAM FOLLOW CARD -->
+        <a
+            href="https://instagram.com/partijgedragbe"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="card flex-row align-center space-between padding"
+            style="margin-top: 1rem"
+        >
+            <div class="flex-row align-items:center gap">
+                <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <rect x="3" y="3" width="18" height="18" rx="5" ry="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle
+                        cx="17.5"
+                        cy="6.5"
+                        r="1"
+                        fill="currentColor"
+                        stroke="none"
+                    />
+                </svg>
+                <div class="flex-col">
+                    <p class="bold" data-i18n="instagramFollowTitle">
+                        Volg ons op Instagram
+                    </p>
+                    <p data-i18n="instagramFollowSubtitle">
+                        Blijf op de hoogte van nieuwe dossiers in het Belgische
+                        parlement.
+                    </p>
+                </div>
+            </div>
+            <template webc:nokeep @html="lucide('chevron-right')"></template>
+        </a>
+
+        <hr />
+
+        <!-- QUICK LINKS -->
+        <h2 data-i18n="linksTitle">Verslagen en informatie</h2>
+        <p data-i18n="linksSubtitle">
+            Een overzicht van alle documenten en verslagen van De Kamer.
+        </p>
+
+        <div class="quick-links">
+            <a
+                webc:for="link of quickLinks"
+                class="quick-link"
+                :href="link.href"
+            >
+                <div class="flex-row gap-small align-items:start">
+                    <span
+                        class="icon-padded"
+                        @html="icon('lucide:' + link.icon, { stroke: '#003b64' })"
+                    ></span>
+                    <div class="flex-col gap-small">
+                        <h3
+                            class="capitalize"
+                            :data-i18n="link.key"
+                            @text="link.label"
+                        ></h3>
+                        <p :data-i18n="link.descKey" @text="link.desc"></p>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <hr />
+
+        <!-- CALENDAR -->
+        <section id="calendar">
+            <h2 data-i18n="calendarTitle">Kalender</h2>
+            <p data-i18n="calendarSubtitle">
+                Een overzicht van wanneer de leden van de kamer samen zijn
+                gekomen in 2026 tijdens plenaire -of commissievergaderingen.
+            </p>
+            <div>
+                <div id="calendars">
+                    <div class="calendar">
+                        <ul class="months">
+                            <li webc:for="month of months" @text="month"></li>
+                        </ul>
+                        <ul class="days">
+                            <li
+                                webc:for="weekday of weekdays"
+                                @text="weekday"
+                            ></li>
+                        </ul>
+                        <ul class="squares">
+                            <li
+                                webc:for="blank of [0, 1, 2]"
+                                class="empty"
+                            ></li>
+                            <li
+                                webc:for="square of squares"
+                                :class="square.cls"
+                                :data-level="square.level"
+                                :title="square.title"
+                            ></li>
+                        </ul>
+                    </div>
+
+                    <!-- LEGEND -->
+                    <div
+                        class="legend-row flex-row align-items:center"
+                        style="margin-top: 2rem"
+                    >
+                        <span style="margin-right: 0.4rem" data-i18n="less"
+                            >minder</span
+                        >
+                        <ul>
+                            <li></li>
+                            <li class="meeting" data-level="1"></li>
+                            <li class="meeting" data-level="2"></li>
+                            <li class="meeting" data-level="3"></li>
+                        </ul>
+                        <span style="margin-left: 0.4rem">
+                            <span data-i18n="more">meer</span>
+                            <span data-i18n="plenaryMeetings"
+                                >plenaire vergaderingen</span
+                            >
+                        </span>
+                    </div>
+                    <div class="legend-row flex-row align-items:center">
+                        <span style="margin-right: 0.4rem" data-i18n="less"
+                            >minder</span
+                        >
+                        <ul>
+                            <li></li>
+                            <li class="commission" data-level="1"></li>
+                            <li class="commission" data-level="2"></li>
+                            <li class="commission" data-level="3"></li>
+                        </ul>
+                        <span style="margin-left: 0.4rem">
+                            <span data-i18n="more">meer</span>
+                            <span data-i18n="commissionMeetings"
+                                >commissievergaderingen</span
+                            >
+                        </span>
+                    </div>
+                    <div class="legend-row flex-row align-items:center">
+                        <ul>
+                            <li class="recess" data-level="0"></li>
+                        </ul>
+                        <span
+                            style="margin-left: 0.4rem"
+                            data-i18n="summerRecess"
+                            >recessen/vakanties</span
+                        >
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <hr />
+
+        <!-- FAQ -->
+        <section id="faq">
+            <h2 data-i18n="faqTitle">Veelgestelde vragen</h2>
+            <h3>Wat gebeurt er tijdens de plenaire vergaderingen?</h3>
+            <p data-i18n="calendarPlenaryExplanation">
+                calendarPlenaryExplanation
+            </p>
+            <h3>Wat gebeurt er tijdens de commissievergaderingen?</h3>
+            <p data-i18n="calendarCommissionExplanation">
+                calendarCommissionExplanation
+            </p>
+            <h3>Werken de parlementsleden het hele jaar door?</h3>
+            <p>
+                Ook parlementsleden nemen vakantie. Tijdens de zomer is er een
+                zogenaamd `zomerreces`. Dit start in 2026 op 19 juli en eindigt
+                op 9 september. Ook is er een herfstreces, kerstreces,
+                krokusreces, paasreces en lentereces.
+            </p>
+        </section>
+    </div>
+</div>
+
+<style webc:scoped>
+    :host {
+        --square-size: 12px;
+        --square-gap: 2px;
+        --week-width: calc(var(--square-size) + var(--square-gap));
+    }
+
+    @scope (#hero) {
+        position: relative;
+        overflow: hidden;
+
+        h1 {
+            margin: 0;
+            margin-top: 1rem;
+            font-size: 2.8rem;
+            max-width: 60%;
+            line-height: 3.4rem;
+        }
+
+        p {
+            margin: 0;
+            max-width: 60%;
+            font-size: 1.2rem;
+            line-height: 1.8rem;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            width: 100%;
+            margin-top: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        li {
+            display: flex;
+            gap: 0.6rem;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        li .number {
+            font-size: 2rem;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        li .label {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        /* Must come AFTER the base rules so it can override them */
+        @media (max-width: 600px) {
+            h1,
+            p {
+                max-width: 100%;
+            }
+
+            .hero-stats {
+                grid-template-columns: 1fr; /* stack vertically */
+                gap: 1.5rem;
+            }
+        }
+    }
+
+    @scope (#calendar) {
+        #calendars {
+            margin-bottom: 2rem;
+            overflow: scroll;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
+
+        #calendars li {
+            list-style-type: none;
+            margin: 0;
+        }
+
+        .calendar {
+            display: inline-grid;
+            grid-template-areas:
+                "empty months"
+                "days squares";
+            grid-template-columns: auto 1fr;
+            grid-gap: 5px;
+        }
+
+        .calendar .months {
+            margin: 0;
+            grid-area: months;
+            display: grid;
+            grid-template-columns:
+                calc(var(--week-width) * 4) /* Jan */
+                calc(var(--week-width) * 4) /* Feb */
+                calc(var(--week-width) * 4) /* Mar */
+                calc(var(--week-width) * 5) /* Apr */
+                calc(var(--week-width) * 4) /* May */
+                calc(var(--week-width) * 4) /* Jun */
+                calc(var(--week-width) * 5) /* Jul */
+                calc(var(--week-width) * 4) /* Aug */
+                calc(var(--week-width) * 4) /* Sep */
+                calc(var(--week-width) * 5) /* Oct */
+                calc(var(--week-width) * 4) /* Nov */
+                calc(var(--week-width) * 5) /* Dec */;
+        }
+
+        .calendar .months li {
+            font-size: small;
+        }
+
+        .calendar .days {
+            margin: 0;
+            grid-area: days;
+        }
+
+        .calendar .days li {
+            font-size: small;
+            line-height: 0.3;
+        }
+
+        .calendar .squares {
+            grid-area: squares;
+            margin: 0;
+        }
+
+        .calendar .days,
+        .squares {
+            display: grid;
+            grid-gap: var(--square-gap);
+            grid-template-rows: repeat(7, var(--square-size));
+        }
+
+        .calendar .squares {
+            grid-auto-flow: column;
+            grid-auto-columns: var(--square-size);
+        }
+
+        .calendar .squares li {
+            background-color: #ebedf0;
+            border-radius: 2px;
+        }
+
+        .calendar .squares li::after {
+            content: attr(data-date);
+            position: absolute;
+            left: 50%;
+            top: -25px;
+            transform: translateX(-50%);
+            background: black;
+            color: white;
+            padding: 4px 8px;
+            font-size: 12px;
+            border-radius: 4px;
+            white-space: nowrap;
+            display: none;
+        }
+
+        .squares li:hover::after {
+            display: block;
+        }
+
+        /* GREEN LEVELS 1–10 */
+        .calendar .squares li[data-level="1"] {
+            background-color: #c6e48b;
+        }
+        .calendar .squares li[data-level="1"]:hover {
+            background-color: #b8d97f;
+        }
+        .calendar .squares li[data-level="2"] {
+            background-color: #acd574;
+        }
+        .calendar .squares li[data-level="2"]:hover {
+            background-color: #9ec868;
+        }
+        .calendar .squares li[data-level="3"] {
+            background-color: #92c55e;
+        }
+        .calendar .squares li[data-level="3"]:hover {
+            background-color: #84b852;
+        }
+        .calendar .squares li[data-level="4"] {
+            background-color: #7bc96f;
+        }
+        .calendar .squares li[data-level="4"]:hover {
+            background-color: #6dbc62;
+        }
+        .calendar .squares li[data-level="5"] {
+            background-color: #5aaf58;
+        }
+        .calendar .squares li[data-level="5"]:hover {
+            background-color: #4ea24c;
+        }
+        .calendar .squares li[data-level="6"] {
+            background-color: #3d9444;
+        }
+        .calendar .squares li[data-level="6"]:hover {
+            background-color: #33883a;
+        }
+        .calendar .squares li[data-level="7"] {
+            background-color: #2d7a34;
+        }
+        .calendar .squares li[data-level="7"]:hover {
+            background-color: #256e2c;
+        }
+        .calendar .squares li[data-level="8"] {
+            background-color: #196127;
+        }
+        .calendar .squares li[data-level="8"]:hover {
+            background-color: #135520;
+        }
+        .calendar .squares li[data-level="9"] {
+            background-color: #0f4a1d;
+        }
+        .calendar .squares li[data-level="9"]:hover {
+            background-color: #0b3f17;
+        }
+        .calendar .squares li[data-level="10"] {
+            background-color: #063d12;
+        }
+        .calendar .squares li[data-level="10"]:hover {
+            background-color: #04320f;
+        }
+
+        /* BLUE LEVELS 1–10 */
+        .calendar .squares li.commission[data-level="1"] {
+            background-color: #b0dbe4;
+        }
+        .calendar .squares li.commission[data-level="1"]:hover {
+            background-color: #a2ced8;
+        }
+        .calendar .squares li.commission[data-level="2"] {
+            background-color: #92c8d8;
+        }
+        .calendar .squares li.commission[data-level="2"]:hover {
+            background-color: #84bbcc;
+        }
+        .calendar .squares li.commission[data-level="3"] {
+            background-color: #74b4cb;
+        }
+        .calendar .squares li.commission[data-level="3"]:hover {
+            background-color: #66a7bf;
+        }
+        .calendar .squares li.commission[data-level="4"] {
+            background-color: #61adea;
+        }
+        .calendar .squares li.commission[data-level="4"]:hover {
+            background-color: #54a0de;
+        }
+        .calendar .squares li.commission[data-level="5"] {
+            background-color: #4a95d1;
+        }
+        .calendar .squares li.commission[data-level="5"]:hover {
+            background-color: #3e88c5;
+        }
+        .calendar .squares li.commission[data-level="6"] {
+            background-color: #3a7db8;
+        }
+        .calendar .squares li.commission[data-level="6"]:hover {
+            background-color: #3071ac;
+        }
+        .calendar .squares li.commission[data-level="7"] {
+            background-color: #2d65a0;
+        }
+        .calendar .squares li.commission[data-level="7"]:hover {
+            background-color: #255994;
+        }
+        .calendar .squares li.commission[data-level="8"] {
+            background-color: #1d4e89;
+        }
+        .calendar .squares li.commission[data-level="8"]:hover {
+            background-color: #17437d;
+        }
+        .calendar .squares li.commission[data-level="9"] {
+            background-color: #163b6e;
+        }
+        .calendar .squares li.commission[data-level="9"]:hover {
+            background-color: #113062;
+        }
+        .calendar .squares li.commission[data-level="10"] {
+            background-color: #0d2a53;
+        }
+        .calendar .squares li.commission[data-level="10"]:hover {
+            background-color: #091f47;
+        }
+
+        /* RECESS */
+        /* RECESS */
+        .calendar .squares li.recess {
+            background-color: #d9d9d9 !important;
+        }
+
+        .calendar .squares li.recess:hover {
+            background-color: #999999 !important;
+        }
+
+        #calendars .legend-row {
+            display: flex;
+            gap: var(--square-gap);
+            margin-top: 10px;
+            grid-column: span 2;
+        }
+
+        #calendars .legend-row li {
+            width: var(--square-size);
+            height: var(--square-size);
+            list-style: none;
+            border-radius: 2px;
+            background-color: #ebedf0;
+            display: inline-block;
+        }
+
+        #calendars .legend-row li.recess[data-level="0"] {
+            background-color: grey;
+        }
+
+        #calendars .legend-row li[data-level="1"] {
+            background-color: #c6e48b;
+        }
+
+        #calendars .legend-row li[data-level="1"] {
+            background-color: #c6e48b;
+        }
+
+        #calendars .legend-row li[data-level="1"]:hover {
+            background-color: #7bc96f;
+        }
+
+        #calendars .legend-row li[data-level="2"] {
+            background-color: #7bc96f;
+        }
+
+        #calendars .legend-row li[data-level="2"]:hover {
+            background-color: #4fa34f;
+        }
+
+        #calendars .legend-row li[data-level="3"] {
+            background-color: #196127;
+        }
+
+        #calendars .legend-row li[data-level="3"]:hover {
+            background-color: #0f3d18;
+        }
+
+        #calendars .legend-row li.commission[data-level="1"] {
+            background-color: #b0dbe4;
+        }
+
+        #calendars .legend-row li.commission[data-level="1"]:hover {
+            background-color: #61adea;
+        }
+
+        #calendars .legend-row li.commission[data-level="2"] {
+            background-color: #61adea;
+        }
+
+        #calendars .legend-row li.commission[data-level="2"]:hover {
+            background-color: #438dc6;
+        }
+
+        #calendars .legend-row li.commission[data-level="3"] {
+            background-color: #1d4e89;
+        }
+
+        #calendars .legend-row li.commission[data-level="3"]:hover {
+            background-color: #163d6b;
+        }
+    }
+</style>

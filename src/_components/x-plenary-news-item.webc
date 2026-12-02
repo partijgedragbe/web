@@ -1,0 +1,119 @@
+<script webc:setup>
+    const STATUS = {
+        Aangenomen: { text: "aangenomen", bg: "#28a745" },
+        Verworpen: { text: "verworpen", bg: "#dc3545" },
+        ZonderVoorwerp: { text: "zonder voorwerp", bg: "orange" },
+    };
+
+    const viewModel = (meeting, session) => {
+        const attendance = meeting.attendance || { count: 0, ratio: 0 };
+        const pct = Math.floor(attendance.ratio * 100);
+        // original: >=0.85 green, otherwise red (the 0.65 branch also set red)
+        const attendanceColor =
+            attendance.ratio >= 0.85 ? "#28a745" : "#ff4c40";
+
+        const allPropositions = meeting.propositions || [];
+
+        return {
+            headerText: `Nieuwe plenaire vergadering op ${date(meeting.date)}`,
+            questions: (meeting.questions || [])
+                .slice(0, 3)
+                .map(
+                    (q) =>
+                        q.topics_summary_nl ||
+                        [].concat(q.topics_nl || []).join(", "),
+                ),
+            hasPropositions: allPropositions.length > 0,
+            propositions: allPropositions.slice(0, 1).map((p) => ({
+                title: p.title_nl,
+                badge: STATUS[p.status],
+                badgeStyle: STATUS[p.status]
+                    ? `background-color: ${STATUS[p.status].bg}; color: white;`
+                    : "",
+            })),
+            voteText: `${(meeting.votes || []).length} stemming(en)`,
+            hasVotes: (meeting.allVotes || []).length > 0,
+            attendanceText: `${attendance.count}/150 (${pct}%)`,
+            barStyle: `width: ${pct}%; height: 100%; background-color: ${attendanceColor};`,
+            href: `/sessions/${session}/meetings/p${meeting.meeting_id}/`,
+        };
+    };
+</script>
+
+<template webc:nokeep webc:for="v of [viewModel(meeting, session)]">
+    <div class="swipeable-item card" style="height: fit-content">
+        <div class="card-section">
+            <div class="category align-center flex">
+                <span @text="v.headerText"></span>
+            </div>
+            <div class="padded-tight flex-col gap-small">
+                <!-- QUESTIONS -->
+                <div>
+                    <p class="bold capitalize-first" data-i18n="questions">
+                        vragen
+                    </p>
+                    <ul webc:if="v.questions.length" class="margin:0">
+                        <li webc:for="text of v.questions" @text="text"></li>
+                    </ul>
+                    <p webc:else style="margin-bottom: 0.5rem">Geen vragen</p>
+                </div>
+
+                <!-- PROPOSITIONS -->
+                <div>
+                    <p class="bold capitalize-first" data-i18n="propositions">
+                        propositions
+                    </p>
+                    <ul webc:if="v.hasPropositions" class="margin:0">
+                        <li webc:for="p of v.propositions">
+                            <span webc:nokeep @text="p.title"></span>
+                            <span
+                                webc:if="p.badge"
+                                class="status small"
+                                :style="p.badgeStyle"
+                                @text="p.badge.text"
+                            ></span>
+                        </li>
+                    </ul>
+                    <p webc:else style="margin-bottom: 0.5rem">
+                        Geen voorstellen
+                    </p>
+                </div>
+
+                <!-- VOTES & ATTENDANCE -->
+                <div>
+                    <p class="bold capitalize-first" data-i18n="votes">votes</p>
+                    <p style="margin-bottom: 0.5rem" @text="v.voteText"></p>
+                    <template webc:nokeep webc:if="v.hasVotes">
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                margin-bottom: 0.5rem;
+                            "
+                        >
+                            <p class="bold">aanwezigheid</p>
+                            <p @text="v.attendanceText"></p>
+                        </div>
+                        <div
+                            style="
+                                border-radius: 5px;
+                                background: #e0e0e0;
+                                height: 10px;
+                                overflow: hidden;
+                            "
+                        >
+                            <div :style="v.barStyle"></div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        <a
+            :href="v.href"
+            class="card-section padding flex-row justify-content:space-between align-items:center"
+        >
+            <p data-i18n="seeMeetingDetails">seeMeetingDetails</p>
+            <template webc:nokeep @html="lucide('chevron-right')"></template>
+        </a></div
+></template>

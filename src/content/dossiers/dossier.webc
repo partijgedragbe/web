@@ -1,0 +1,276 @@
+---
+layout: meeting.webc
+pagination:
+    data: collections.dossiers
+    size: 1
+    alias: dossier
+    addAllPagesToCollections: true
+---
+
+<!-- STRUCTURED DATA -->
+<x-json-ld :@schema="dossier.schema"></x-json-ld>
+
+<!-- PAGEFIND METADATA -->
+<span
+    style="display: none"
+    data-pagefind-meta="title"
+    @text="dossier.pagefindTitle"
+></span>
+<span
+    style="display: none"
+    data-pagefind-body
+    @text="dossier.pagefindTitle"
+></span>
+
+<section id="dossier" class="flex-col gap">
+    <!-- INFO -->
+    <div class="card">
+        <div class="card-section padded flex-col gap-small">
+            <!-- HEADER -->
+            <div class="flex-row justify-content:space-between">
+                <h2 id="overzicht">Overzicht</h2>
+                <a
+                    :href="dossier.sourceUrl"
+                    target="_blank"
+                    class="flex-row gap-small align-items:center outlined padded-tight rounded"
+                >
+                    <template
+                        webc:nokeep
+                        @html="lucide('external-link')"
+                    ></template>
+                    <span>Bron</span>
+                </a>
+            </div>
+
+            <div class="flex-col gap">
+                <!-- RESULT: status badge + vote bar -->
+                <div webc:if="dossier.hasVote" class="flex-col gap-small">
+                    <div class="flex-row gap-small align-items:center">
+                        <x-status-badge
+                            :@status="dossier.status"
+                        ></x-status-badge>
+                        <span class="muted" webc:if="dossier.hasVoteDate">
+                            op <span webc:nokeep @text="dossier.voteDate"></span>
+                        </span>
+                    </div>
+                    <x-vote-bar :@vote="dossier.plenaryVote"></x-vote-bar>
+                </div>
+                <!-- decided, but the vote details are not available -->
+                <div
+                    webc:if="!dossier.hasVote && dossier.hasVoteDate"
+                    class="flex-row gap-small align-items:center"
+                >
+                    <x-status-badge :@status="dossier.status"></x-status-badge>
+                    <span class="muted">
+                        op <span webc:nokeep @text="dossier.voteDate"></span>
+                    </span>
+                </div>
+                <!-- no vote yet -->
+                <p webc:if="!dossier.hasVote && !dossier.hasVoteDate">
+                    Nog niet gestemd in de plenaire vergadering.
+                </p>
+
+                <!-- OFFICIAL TITLE -->
+                <p webc:if="dossier.title">
+                    <strong>Officiële titel:</strong>
+                    <span webc:nokeep @text="dossier.title"></span>
+                </p>
+
+                <!-- EUROVOC DESCRIPTORS -->
+                <div class="flex-row gap-small flex-wrap">
+                    <span
+                        webc:if="dossier.eurovoc_main_descriptor"
+                        class="badge secondary lowercase capitalize-first"
+                        @text="dossier.eurovoc_main_descriptor"
+                    ></span>
+                    <span
+                        webc:for="descriptor of dossier.eurovoc_descriptors || []"
+                        class="badge secondary lowercase capitalize-first"
+                        @text="descriptor"
+                    ></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- DETAILS -->
+        <div class="card-section padded">
+            <x-facts :@facts="dossier.facts"></x-facts>
+        </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div webc:if="dossier.summary" class="flex-col gap-small">
+        <div class="flex-row gap align-items:center">
+            <h2 id="samenvatting" class="margin:0">
+                Waarover gaat dit dossier?
+            </h2>
+            <x-ai-tooltip @i18n="dossierSummaryExplanation"></x-ai-tooltip>
+        </div>
+        <p @text="dossier.summary"></p>
+    </div>
+
+    <!-- ARGUMENTS -->
+    <h2
+        id="argumenten"
+        class="capitalize-first"
+        data-i18n="arguments"
+        webc:if="dossier.arguments"
+    >
+        Argumenten
+    </h2>
+    <div webc:if="dossier.arguments">
+        <p data-i18n="argumentsDescription">
+            Bekijk de argumenten voor/tegen van de verschillende fracties.
+        </p>
+        <div class="flex-col gap">
+            <div webc:for="section of dossier.argumentSections">
+                <h4 class="flex-row gap align-items:center highlight">
+                    <span webc:nokeep @text="section.title"></span>
+                    <x-ai-tooltip @i18n="argumentsExplanation"></x-ai-tooltip>
+                </h4>
+                <ul class="arguments">
+                    <li
+                        webc:for="arg of section.items"
+                        :class="'argument ' + arg.cls"
+                    >
+                        <ul>
+                            <li webc:for="point of arg.arguments">
+                                <p @text="point"></p>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLENARY VOTE -->
+    <div class="flex-col gap">
+        <h2 id="stemresultaten" class="capitalize" data-i18n="voteResults">
+            Stemresultaten
+        </h2>
+
+        <template webc:nokeep webc:if="dossier.hasVote">
+            <p>
+                Dit dossier werd
+                <x-status-badge :@status="dossier.status"></x-status-badge>
+                tijdens
+                <a
+                    :href="'/sessions/' + dossier.sessionId + '/meetings/p' + dossier.plenaryVote.meeting_id"
+                    @text="'de plenaire vergadering op ' + dossier.voteDate"
+                ></a
+                >.
+            </p>
+
+            <x-vote-card
+                :@vote="dossier.plenaryVote"
+                @hidelink="true"
+            ></x-vote-card>
+
+            <!-- PER FRACTION -->
+            <div class="flex-col gap">
+                <h3>Resultaten per fractie.</h3>
+                <div class="card padded">
+                    <div
+                        webc:for="row of dossier.fractionRows"
+                        class="flex-row justify-content:space-between align-items:center gap"
+                    >
+                        <div style="width: 40%; text-align: end">
+                            <p
+                                :class="'flex-row align-items:center margin:0' + (federalGovernment.includes(row.fraction) ? ' federal-government-after' : '')"
+                                @text="row.fraction"
+                            ></p>
+                        </div>
+                        <div class="progress-bar" style="width: 60%">
+                            <div
+                                webc:for="seg of row.segments"
+                                :class="'bar-segment ' + seg.cls"
+                                :style="'width: ' + seg.pct + '%'"
+                            >
+                                <span
+                                    webc:if="seg.show"
+                                    class="bar-label"
+                                    @text="seg.pct + '%'"
+                                ></span>
+                            </div>
+                        </div>
+                    </div>
+                    <p
+                        class="federal-government-before"
+                        style="margin-top: 2rem"
+                    >
+                        = lid van de huidige federale regering
+                    </p>
+                </div>
+            </div>
+
+            <!-- PER MEMBER -->
+            <div class="flex-col gap">
+                <h3>Resultaten per kamerlid.</h3>
+                <div class="card padded">
+                    <div
+                        class="votes-table-container"
+                        style="border-top: 1px solid #dddddd"
+                    >
+                        <table class="votes-table">
+                            <thead>
+                                <tr>
+                                    <th>Partij</th>
+                                    <th>Kamerlid</th>
+                                    <th style="text-align: end">Stemming</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr webc:for="row of dossier.memberRows">
+                                    <td>
+                                        <span
+                                            webc:if="!row.linkFraction"
+                                            class="badge bold"
+                                            :style="badgeStyle(fractionColors, row.member.fraction)"
+                                            @text="row.member.fraction"
+                                        ></span>
+                                        <a
+                                            webc:else
+                                            :href="row.fractionHref"
+                                            class="badge bold"
+                                            :style="badgeStyle(fractionColors, row.member.fraction)"
+                                            @text="row.member.fraction"
+                                        ></a>
+                                    </td>
+                                    <td>
+                                        <a
+                                            :href="row.memberHref"
+                                            @text="row.member.name"
+                                        ></a>
+                                    </td>
+                                    <td style="text-align: end">
+                                        <span
+                                            :class="'vote-dot ' + row.cls"
+                                        ></span
+                                        ><span
+                                            webc:nokeep
+                                            @text="row.label"
+                                        ></span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- decided, but the vote details are not available -->
+        <p webc:if="!dossier.hasVote && dossier.hasVoteDate">
+            Dit dossier werd
+            <x-status-badge :@status="dossier.status"></x-status-badge>
+            op <span webc:nokeep @text="dossier.voteDate"></span>, maar de
+            gedetailleerde stemresultaten zijn niet beschikbaar.
+        </p>
+
+        <!-- no vote yet -->
+        <p webc:if="!dossier.hasVote && !dossier.hasVoteDate">
+            Nog geen aangenomen artikelen
+        </p>
+    </div>
+</section>

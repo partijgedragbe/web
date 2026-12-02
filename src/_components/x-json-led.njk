@@ -1,0 +1,8 @@
+<script webc:setup>
+    // compactJsonLd strips null/undefined/empty fields, same as the old macro
+    const json = $data.schema
+        ? JSON.stringify(compactJsonLd($data.schema)).replace(/</g, "\\u003c")
+        : "";
+</script>
+
+<script webc:if="json" type="application/ld+json" @raw="json" webc:keep></script>

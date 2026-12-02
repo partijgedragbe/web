@@ -1,0 +1,253 @@
+---
+layout: page.webc
+sitemap: true
+title: "Parlementaire dossiers"
+description: "Overzicht van alle parlementaire dossiers in de Belgische Kamer. Volg wetgeving van indiening tot eindstemming."
+i18nHeader: "dossiersHeader"
+i18nSubheader: "dossiersSubheader"
+---
+
+<script webc:setup>
+    const dateLine = (d) => {
+        if (!d.vote_date) return "Ingediend op " + date(d.submission_date);
+        if (d.status === "Aangenomen")
+            return "Aangenomen op " + date(d.vote_date);
+        if (d.status === "Verworpen")
+            return "Verworpen op " + date(d.vote_date);
+        return date(d.vote_date);
+    };
+
+    const pageLabel = (p) =>
+        `Pagina ${(p?.pageNumber ?? 0) + 1} van ${p?.pages?.length ?? 1}`;
+
+    // "21–40 van 340"
+    const rangeLabel = (p) => {
+        const pages = p?.pages ?? [];
+        const total = pages.reduce((n, page) => n + page.length, 0);
+        const start = pages
+            .slice(0, p?.pageNumber ?? 0)
+            .reduce((n, page) => n + page.length, 0);
+        const end = start + (p?.items?.length ?? 0);
+        return total ? `${start + 1}–${end} van ${total}` : "";
+    };
+
+    // ---------- stats (same for every page, so computed once) ----------
+    let statsCache;
+    const computeStats = (all) => {
+        const byStatus = new Map();
+        let latest;
+        for (const d of all) {
+            const s = d.status || "Onbekend";
+            byStatus.set(s, (byStatus.get(s) ?? 0) + 1);
+            if (
+                d.submission_date &&
+                (!latest ||
+                    new Date(d.submission_date) >
+                        new Date(latest.submission_date))
+            ) {
+                latest = d;
+            }
+        }
+        return {
+            total: all.length,
+            latestDate: latest ? date(latest.submission_date) : "–",
+            statuses: [...byStatus]
+                .map(([status, count]) => ({ status, count }))
+                .sort((a, b) => b.count - a.count),
+        };
+    };
+    // pagination.pages is an array of page-arrays, so flat() gives every dossier
+    const getStats = (p) =>
+        (statsCache ??= computeStats((p?.pages ?? []).flat()));
+
+    // must be a function, called from the template, so it re-runs for every page
+    const toItems = (dossiers) =>
+        (dossiers || []).map((d) => ({
+            href: `/sessions/${d.session_id}/dossiers/${d.dossier_id}/`,
+            typeKey: String(d.document_type ?? "").toLowerCase(),
+            dateLine: dateLine(d),
+            title: d.title,
+            summarizedTitle: d.summarizedTitle,
+            status: d.status,
+        }));
+</script>
+
+<section id="dossiers" class="flex-col gap">
+    <!-- STATS -->
+    <div class="stats-grid">
+        <x-stat-card>
+            <span slot="title">Overzicht</span>
+            <x-metric-card :@value="getStats($data.pagination).total"
+                >gestemde dossiers</x-metric-card
+            >
+        </x-stat-card>
+
+        <x-stat-card>
+            <span slot="title">Status</span>
+            <x-metric-card
+                webc:for="s of getStats($data.pagination).statuses"
+                :@value="s.count"
+                ><span @text="s.status"></span
+            ></x-metric-card>
+        </x-stat-card>
+    </div>
+
+    <div class="list-header">
+        <h2 class="margin:0">Alle dossiers</h2>
+        <p class="text-muted margin:0" @text="rangeLabel($data.pagination)"></p>
+    </div>
+
+    <!-- LIST -->
+    <div class="item-grid">
+        <a
+            webc:for="item of toItems($data.pagination?.items)"
+            class="card dossier-card flex-col"
+            :href="item.href"
+        >
+            <!-- HEADER: type left, status right -->
+            <div class="dossier-header">
+                <x-status-badge :@status="item.typeKey"></x-status-badge>
+                <x-status-badge :@status="item.status"></x-status-badge>
+            </div>
+
+            <!-- TITLE -->
+            <p class="dossier-title padded">
+                <span
+                    :class="item.summarizedTitle ? 'dossier-official hide-when-summary' : 'dossier-official'"
+                    @text="item.title"
+                ></span>
+                <span
+                    webc:if="item.summarizedTitle"
+                    class="flex-row gap align-items:center summarized highlight show-when-summary"
+                >
+                    <span webc:nokeep @text="item.summarizedTitle"></span>
+                    <x-ai-tooltip
+                        @i18n="topicSummaryExplanation"
+                    ></x-ai-tooltip>
+                </span>
+            </p>
+
+            <!-- FOOTER: date left, chevron right -->
+            <div class="dossier-footer padded">
+                <span class="text-muted" @text="item.dateLine"></span>
+                <template
+                    webc:nokeep
+                    @html="icon('lucide:chevron-right')"
+                ></template>
+            </div>
+        </a>
+    </div>
+
+    <nav
+        webc:if="($data.pagination?.pages?.length ?? 1) > 1"
+        class="pagination"
+        aria-label="Paginering"
+    >
+        <a
+            webc:if="$data.pagination.href.previous"
+            class="page-btn"
+            :href="$data.pagination.href.previous"
+            rel="prev"
+            >← Vorige</a
+        >
+        <span webc:else class="page-btn disabled" aria-hidden="true"
+            >← Vorige</span
+        >
+
+        <span class="page-info" @text="pageLabel($data.pagination)"></span>
+
+        <a
+            webc:if="$data.pagination.href.next"
+            class="page-btn"
+            :href="$data.pagination.href.next"
+            rel="next"
+            >Volgende →</a
+        >
+        <span webc:else class="page-btn disabled" aria-hidden="true"
+            >Volgende →</span
+        >
+    </nav>
+</section>
+
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 1rem;
+    }
+
+    .list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        margin-top: 0.5rem;
+    }
+
+    .dossier-card {
+        justify-content: space-between;
+    }
+    .dossier-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.4rem 0.4rem 0;
+    }
+    .dossier-title {
+        flex-grow: 1;
+        margin: 0;
+    }
+    /* official titles are long legal text: clamp them. If .hide-when-summary
+       loses on specificity because of display, add !important to its rule. */
+    .dossier-official {
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .dossier-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        padding-top: 0;
+    }
+
+    .pagination {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        justify-content: center;
+        align-items: center;
+        margin-top: 2rem;
+    }
+    .pagination .page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.5rem;
+        height: 2.5rem;
+        padding: 0 0.75rem;
+        border: 1px solid #d0d7de;
+        border-radius: 0.5rem;
+        background: #fff;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 500;
+        transition:
+            background-color 0.15s,
+            border-color 0.15s;
+    }
+    .pagination a.page-btn:hover {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+    }
+    .pagination .page-btn.disabled {
+        opacity: 0.4;
+    }
+    .pagination .page-info {
+        padding: 0 0.75rem;
+        color: #6b7280;
+    }
+</style>

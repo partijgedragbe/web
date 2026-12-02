@@ -1,0 +1,263 @@
+---
+layout: meeting.webc
+sitemap: true
+i18nHeader: "plenaryMeetingHeader"
+i18nSubheader: "plenaryMeetingSubHeader"
+pagination:
+    data: collections.plenaryMeetings
+    size: 1
+    alias: meeting
+    addAllPagesToCollections: true
+---
+
+<script webc:setup>
+    const meeting = $data.meeting;
+    const paddedId = String(meeting.meeting_id).padStart(3, "0");
+    const documentId = `IP${paddedId}X`;
+    const dateText = date(meeting.date);
+    const summaryText = meetingDescription(meeting);
+    const sourceUrl = `https://www.dekamer.be/doc/PCRI/html/${meeting.session_id}/ip${paddedId}x.html`;
+
+    const eventSchema = {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        name: `Plenaire vergadering van de Kamer van Volksvertegenwoordigers op ${dateText}`,
+        description: summaryText,
+        startDate: `${isoDate(meeting.date)}T${meeting.start_time.replace("h", ":")}`,
+        endDate: isoEndDateTime(
+            meeting.date,
+            meeting.start_time,
+            meeting.end_time,
+        ),
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        eventStatus: "https://schema.org/EventScheduled",
+        location: {
+            "@type": "Place",
+            name: "Paleis der Natie",
+            address: {
+                "@type": "PostalAddress",
+                streetAddress: "Natieplein 2",
+                addressLocality: "Brussel",
+                postalCode: "1008",
+                addressCountry: "BE",
+            },
+        },
+        organizer: {
+            "@type": "GovernmentOrganization",
+            name: "Belgische Kamer van Volksvertegenwoordigers",
+            url: "https://www.dekamer.be",
+        },
+        url: `https://partijgedrag.be/sessions/${meeting.session_id}/meetings/p${meeting.meeting_id}/`,
+    };
+
+    const pagefindTitle = `Plenaire vergadering op ${dateText} (${documentId})`;
+    const introText = `Verslag van de plenaire vergadering van ${dateText} (${meeting.start_time}).`;
+
+    // ---------- details ----------
+    const facts = [
+        {
+            icon: "lucide:file-text",
+            label: "Document",
+            values: [{ text: documentId }],
+        },
+        {
+            icon: "lucide:calendar",
+            label: "Datum",
+            values: [{ text: dateText }],
+        },
+        {
+            icon: "lucide:clock",
+            label: "Uur",
+            values: [
+                {
+                    text: `${meeting.start_time} – ${meeting.end_time}`,
+                    muted: `(${duration(meeting.start_time, meeting.end_time)})`,
+                },
+            ],
+        },
+    ].filter((f) => f.values.length && f.values.every((v) => v.text));
+
+    // ---------- content ----------
+    const topicsData = $data.topics || {};
+    const questions = meeting.questions || [];
+    const propositions = meeting.propositions || [];
+    const notices = meeting.notices || [];
+    const allVotes = meeting.allVotes || [];
+
+    const questionItems = questions.map((question) => ({
+        question,
+        topic: countTopics([question], topicsData)?.[0]?.[0],
+    }));
+
+    // ---------- previous / next ----------
+    const linkTo = (m, label) =>
+        m && {
+            href: `/sessions/${m.session_id}/meetings/p${m.meeting_id}/`,
+            label,
+            dateText: date(m.date),
+        };
+    const navLinks = [
+        linkTo(meeting.previousMeeting, "← Vorige vergadering"),
+        linkTo(meeting.nextMeeting, "Volgende vergadering →"),
+    ].filter(Boolean);
+</script>
+
+<!-- STRUCTURED DATA -->
+<x-json-ld :@schema="eventSchema"></x-json-ld>
+
+<!-- PAGEFIND METADATA -->
+<span
+    style="display: none"
+    data-pagefind-meta="title"
+    @text="pagefindTitle"
+></span>
+<span
+    style="display: none"
+    data-pagefind-body
+    @text="'Alle vragen, voorstellen en stemmingen van vergadering ' + documentId + '.'"
+></span>
+
+<section id="plenary-meeting">
+    <div class="flex-col gap">
+        <!-- INFO -->
+        <div class="card">
+            <div class="card-section padded flex-col gap-small">
+                <!-- HEADER -->
+                <div class="flex-row justify-content:space-between">
+                    <h2 id="overzicht">Overzicht</h2>
+                    <a
+                        :href="sourceUrl"
+                        target="_blank"
+                        rel="noopener"
+                        class="flex-row gap-small align-items:center outlined padded-tight rounded"
+                    >
+                        <template
+                            webc:nokeep
+                            @html="lucide('external-link')"
+                        ></template>
+                        <span>Bron</span>
+                    </a>
+                </div>
+
+                <div class="flex-col gap">
+                    <p @text="introText"></p>
+                    <p @text="summaryText"></p>
+                </div>
+            </div>
+
+            <!-- DETAILS -->
+            <div class="card-section padded">
+                <x-facts :@facts="facts"></x-facts>
+            </div>
+        </div>
+    </div>
+
+    <section data-pagefind-body>
+        <!-- QUESTIONS -->
+        <h2 id="mondelinge-vragen" class="capitalize-first">
+            <span data-i18n="oralQuestions">Mondelinge vragen</span
+            ><span webc:nokeep @text="' (' + questions.length + ')'"></span>
+        </h2>
+        <p webc:if="!questions.length" data-i18n="noQuestions">
+            Er werden geen vragen gesteld tijdens deze vergadering.
+        </p>
+        <template webc:nokeep webc:else>
+            <p data-i18n="questionsDescription">
+                De vragen die gesteld werden tijdens deze vergadering.
+            </p>
+            <ul class="flex-col gap padding:0">
+                <li webc:for="item of questionItems" class="question-container">
+                    <x-question-card
+                        :@question="item.question"
+                        :@topic="item.topic"
+                        @nolink="true"
+                    ></x-question-card>
+                </li>
+            </ul>
+        </template>
+
+        <!-- PROPOSITIONS -->
+        <h2 id="voorstellen" class="capitalize-first">
+            <span data-i18n="propositions">Voorstellen</span
+            ><span webc:nokeep @text="' (' + propositions.length + ')'"></span>
+        </h2>
+        <p webc:if="!propositions.length" data-i18n="noPropositions">
+            Er werden geen voorstellen besproken tijdens deze vergadering.
+        </p>
+        <template webc:nokeep webc:else>
+            <p data-i18n="propositionsDescription">
+                De voorstellen en wetsontwerpen die besproken werden tijdens
+                deze vergadering en de bijbehorende stemmingen.
+            </p>
+            <ul class="flex-col gap padding:0">
+                <li
+                    webc:for="proposition of propositions"
+                    class="proposition-container"
+                >
+                    <x-proposition-card
+                        :@proposition="proposition"
+                    ></x-proposition-card>
+                </li>
+            </ul>
+        </template>
+
+        <!-- NOTICES -->
+        <h2 id="mededelingen" class="capitalize-first">
+            <span data-i18n="notices">Mededelingen</span
+            ><span webc:nokeep @text="' (' + notices.length + ')'"></span>
+        </h2>
+        <p webc:if="!notices.length" data-i18n="noNotices">
+            Er werden geen mededelingen besproken tijdens deze vergadering.
+        </p>
+        <template webc:nokeep webc:else>
+            <p data-i18n="noticesDescription">
+                De mededelingen die besproken werden tijdens deze vergadering.
+            </p>
+            <ul class="flex-col gap padding:0">
+                <li webc:for="notice of notices">
+                    <x-notice-card :@notice="notice"></x-notice-card>
+                </li>
+            </ul>
+        </template>
+
+        <!-- VOTES -->
+        <h2 id="stemmingen" class="capitalize-first">
+            <span data-i18n="votes">Stemmingen</span
+            ><span webc:nokeep @text="' (' + allVotes.length + ')'"></span>
+        </h2>
+        <p webc:if="!allVotes.length" data-i18n="noVotes">
+            Er werden geen stemmingen uitgebracht tijdens deze vergadering.
+        </p>
+        <template webc:nokeep webc:if="allVotes.length">
+            <p data-i18n="votesDescription">
+                De stemmingen die werden uitgebracht tijdens deze vergadering.
+            </p>
+            <ul class="flex-col gap padding:0">
+                <li webc:for="vote of allVotes">
+                    <x-vote-card :@vote="vote"></x-vote-card>
+                </li>
+            </ul>
+        </template>
+
+        <!-- PREVIOUS / NEXT MEETINGS -->
+        <template webc:nokeep webc:if="navLinks.length">
+            <div class="flex-row gap navlinks">
+                <a
+                    webc:for="link of navLinks"
+                    class="card padded flex-col gap-small"
+                    style="flex: 1 1 100%; width: 100%"
+                    :href="link.href"
+                >
+                    <span class="text-muted" @text="link.label"></span>
+                    <span class="bold" @text="link.dateText"></span>
+                </a>
+            </div>
+        </template>
+    </section>
+</section>
+
+<style webc:keep>
+    .navlinks {
+        margin-top: 2rem;
+    }
+</style>

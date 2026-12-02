@@ -1,0 +1,45 @@
+---js
+{
+  layout: false,
+  eleventyExcludeFromCollections: true,
+  pagination: {
+    data: "collections.all",
+    size: 1,
+    alias: "redirect",
+    before: function (data) {
+      const seen = new Set();
+      return data.reduce((redirects, page) => {
+        const items = [].concat(page.data.redirect_from || []);
+        for (const url of items) {
+          if (!seen.has(url)) {
+            seen.add(url);
+            redirects.push({ to: page.url, from: url });
+          }
+        }
+        return redirects;
+      }, []);
+    },
+    addAllPagesToCollections: false,
+  },
+  permalink: (data) =>
+    `${data.redirect.from.replace(/\/+$/, "")}/index.html`,
+}
+---
+<!doctype html>
+<html lang="en-US">
+    <head>
+        <meta charset="utf-8" />
+        <title>Redirecting&hellip;</title>
+        <link rel="canonical" :href="url(redirect.to)" webc:keep />
+        <meta http-equiv="refresh" :content="'0; url=' + url(redirect.to)" />
+        <meta name="robots" content="noindex" />
+        <script
+            webc:keep
+            @raw="'location = ' + JSON.stringify(url(redirect.to)).replace(/</g, '\\u003c') + ';'"
+        ></script>
+    </head>
+    <body>
+        <h1>Redirecting&hellip;</h1>
+        <a :href="url(redirect.to)">Click here if you are not redirected.</a>
+    </body>
+</html>

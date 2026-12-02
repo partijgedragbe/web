@@ -1,0 +1,83 @@
+---
+layout: meeting.webc
+sitemap: true
+pagination:
+    data: collections.fractions
+    size: 1
+    alias: fraction
+    addAllPagesToCollections: true
+---
+
+<x-json-ld :@schema="fraction.schema"></x-json-ld>
+
+<span
+    style="display: none"
+    data-pagefind-meta="title"
+    @text="fraction.label"
+></span>
+<span
+    style="display: none"
+    data-pagefind-body
+    @text="fraction.pagefindText"
+></span>
+
+<section id="fraction" class="flex-col gap">
+    <!-- INFO -->
+    <div class="card">
+        <div class="card-section padded flex-col gap-small">
+            <div class="flex-row justify-content:space-between">
+                <h2 id="overzicht">Overzicht</h2>
+            </div>
+            <div class="flex-col gap">
+                <p
+                    @text="'Bekijk alles over de fractie ' + fraction.label + '. Bekijk leden en activiteit in de plenaire vergaderingen.'"
+                ></p>
+            </div>
+        </div>
+
+        <!-- DETAILS -->
+        <div class="card-section padded">
+            <x-facts :@facts="fraction.facts"></x-facts>
+        </div>
+    </div>
+
+    <!-- MEMBER GRID -->
+    <div>
+        <h2 id="members" class="capitalize-first" data-i18n="members">Leden</h2>
+        <p
+            @text="'De fractie ' + fraction.label + ' bestaat uit ' + fraction.activeLabel + '. Hieronder ziet u een oplijsting van deze leden. U kan doorklikken op een persoon, om meer details over deze persoon te krijgen.'"
+        ></p>
+
+        <div class="item-grid">
+            <a
+                webc:for="row of fraction.memberRows"
+                class="card flex-col"
+                :href="row.href"
+                :data-fraction="row.fraction"
+                :data-constituency="row.constituency"
+                :data-active="row.active"
+                style="color: inherit"
+            >
+                <div class="flex-col justify-content:space-between flex-grow">
+                    <div
+                        class="flex-row gap padded justify-content:space-between align-items:center"
+                    >
+                        <div class="flex-col gap align-items:start">
+                            <p class="member-name bold" @text="row.name"></p>
+                            <p class="margin:0" @text="row.constituency"></p>
+                            <span
+                                webc:if="row.inactive"
+                                class="badge muted bold"
+                                data-i18n="inactive"
+                            ></span>
+                        </div>
+                        <template
+                            webc:nokeep
+                            @html="icon('lucide:chevron-right')"
+                        ></template>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>

@@ -1,6 +1,6 @@
 # `🗳️ partijgedrag.be`
 
-The web frontend for `partijgedrag`.
+`partijgedrag.be` is a website that shows information about Belgian parliamentary meetings, dossiers, votes etc.
 
 This project provides software that displays data sourced from publicly available parliamentary records published by the Belgian Chamber of Representatives. This is data that citizens have a right to access and that exists in the public interest of democratic transparency. The code is licensed under GPLv3, meaning it stays open: anyone building on it must share their improvements back. While the license doesn't legally restrict commercial use, the spirit of this project is purely civic, educational and non-commercial. If you're using this data or code commercially, we'd appreciate you reaching out, crediting the project, and considering contributing back.
 
