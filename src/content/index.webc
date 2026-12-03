@@ -81,19 +81,31 @@ description: "Volg het stemgedrag van Belgische partijen en parlementsleden. Ont
         JSON.stringify(e).replace(/</g, "\\u003c"),
     );
 
-    const slides = [
-        {
-            src: "../assets/img/1.png",
-            alt: "Beschrijving van afbeelding 1",
-            href: "/sessions/56/",
-        },
-        { src: "../assets/img/2.png", alt: "Beschrijving van afbeelding 2" },
-        {
-            src: "../assets/img/3.png",
-            alt: "Beschrijving van afbeelding 3",
-            href: "/members/",
-        },
-    ];
+    // RECENT VOTED DOSSIERS
+    const dossierDateLine = (d) => {
+        if (!d.vote_date) return "Ingediend op " + date(d.submission_date);
+        if (d.status === "Aangenomen")
+            return "Aangenomen op " + date(d.vote_date);
+        if (d.status === "Verworpen")
+            return "Verworpen op " + date(d.vote_date);
+        return date(d.vote_date);
+    };
+
+    const dossierSource = $data.dossiers?.dossiers ?? $data.dossiers;
+    const allDossiers = Array.isArray(dossierSource) ? dossierSource : [];
+
+    const recentDossiers = allDossiers
+        .filter((d) => d.vote_date)
+        .sort((a, b) => new Date(b.vote_date) - new Date(a.vote_date))
+        .slice(0, 6)
+        .map((d) => ({
+            href: `/sessions/${d.session_id}/dossiers/${d.dossier_id}/`,
+            typeKey: String(d.document_type ?? "").toLowerCase(),
+            dateLine: dossierDateLine(d),
+            title: d.title,
+            summarizedTitle: d.summarizedTitle,
+            status: d.status,
+        }));
 
     const quickLinks = [
         {
@@ -283,29 +295,52 @@ description: "Volg het stemgedrag van Belgische partijen en parlementsleden. Ont
             Kamer.
         </p>
 
-        <x-swipe-row>
-            <div webc:for="slide of slides" class="swipeable-item">
-                <a webc:if="slide.href" :href="slide.href">
-                    <img
-                        :src="slide.src"
-                        :alt="slide.alt"
-                        width="1200"
-                        height="675"
-                        loading="lazy"
-                        draggable="false"
-                    />
+        <!-- DOSSIERS -->
+        <section id="recent-dossiers" class="flex-col gap">
+            <div class="item-grid recent-grid">
+                <a
+                    webc:for="item of recentDossiers"
+                    class="card dossier-card flex-col"
+                    :href="item.href"
+                >
+                    <div class="dossier-header">
+                        <x-status-badge
+                            :@status="item.typeKey"
+                        ></x-status-badge>
+                        <x-status-badge :@status="item.status"></x-status-badge>
+                    </div>
+
+                    <p class="dossier-title padded">
+                        <span
+                            :class="item.summarizedTitle ? 'dossier-official hide-when-summary' : 'dossier-official'"
+                            @text="item.title"
+                        ></span>
+                        <span
+                            webc:if="item.summarizedTitle"
+                            class="flex-row gap align-items:center summarized highlight show-when-summary"
+                        >
+                            <span
+                                webc:nokeep
+                                @text="item.summarizedTitle"
+                            ></span>
+                            <x-ai-tooltip
+                                @i18n="topicSummaryExplanation"
+                            ></x-ai-tooltip>
+                        </span>
+                    </p>
+
+                    <div
+                        class="flex-row justify-content:space-between align-items:center dossier-footer padded"
+                    >
+                        <span class="text-muted" @text="item.dateLine"></span>
+                        <template
+                            webc:nokeep
+                            @html="icon('lucide:chevron-right')"
+                        ></template>
+                    </div>
                 </a>
-                <img
-                    webc:else
-                    :src="slide.src"
-                    :alt="slide.alt"
-                    width="1200"
-                    height="675"
-                    loading="lazy"
-                    draggable="false"
-                />
             </div>
-        </x-swipe-row>
+        </section>
 
         <!-- INSTAGRAM FOLLOW CARD -->
         <a
@@ -858,5 +893,52 @@ description: "Volg het stemgedrag van Belgische partijen en parlementsleden. Ont
         #calendars .legend-row li.commission[data-level="3"]:hover {
             background-color: #163d6b;
         }
+    }
+
+    .all-link {
+        white-space: nowrap;
+        font-weight: 500;
+    }
+
+    /* 3 columns x 2 rows on desktop */
+    .recent-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+    @media (max-width: 900px) {
+        .recent-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @media (max-width: 600px) {
+        .recent-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .dossier-card {
+        justify-content: space-between;
+    }
+    .dossier-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.4rem 0.4rem 0;
+    }
+    .dossier-title {
+        flex-grow: 1;
+        margin: 0;
+    }
+    .dossier-official {
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .dossier-footer {
+        font-size: 0.85rem;
+        padding-top: 0;
     }
 </style>

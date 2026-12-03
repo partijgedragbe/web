@@ -175,13 +175,13 @@ export default function (eleventyConfig) {
   });
 
   eleventyConfig.addCollection("meetings", function (collectionApi) {
-    // return [];
+    return [];
     return collectionApi.items[0].data.meetings.meetings
       .map((meeting) => ({ ...meeting }));
   });
 
   eleventyConfig.addCollection("plenaryMeetings", function (collectionApi) {
-    // return [];
+    return [];
     const meetings = collectionApi.items[0].data.meetings.meetings
       .filter((m) => m.type === "plenary")
       .map((m) => ({ ...m }));
@@ -202,7 +202,7 @@ export default function (eleventyConfig) {
   });
 
   eleventyConfig.addCollection("commissionMeetings", function (collectionApi) {
-    // return [];
+    return [];
     return collectionApi.items[0].data.meetings.meetings
       .filter((meeting) => meeting.type === "commission")
       .map((meeting) => ({ ...meeting }));

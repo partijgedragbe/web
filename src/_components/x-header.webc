@@ -13,7 +13,13 @@
             key: "dossiers",
             label: "dossiers",
         },
-        { id: "blog", href: "/blog/", key: "blog", label: "blog" },
+        // { id: "blog", href: "/blog/", key: "blog", label: "blog" },
+        {
+            id: "data",
+            href: "https://kamerlens.be/data/",
+            key: "data",
+            label: "data",
+        },
         {
             id: "newsletter",
             href: "/newsletter/",

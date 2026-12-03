@@ -50,7 +50,8 @@ pagination:
                             :@status="dossier.status"
                         ></x-status-badge>
                         <span class="muted" webc:if="dossier.hasVoteDate">
-                            op <span webc:nokeep @text="dossier.voteDate"></span>
+                            op
+                            <span webc:nokeep @text="dossier.voteDate"></span>
                         </span>
                     </div>
                     <x-vote-bar :@vote="dossier.plenaryVote"></x-vote-bar>
@@ -112,7 +113,7 @@ pagination:
     <!-- ARGUMENTS -->
     <h2
         id="argumenten"
-        class="capitalize-first"
+        class="capitalize-first margin:0"
         data-i18n="arguments"
         webc:if="dossier.arguments"
     >
@@ -164,7 +165,7 @@ pagination:
 
             <x-vote-card
                 :@vote="dossier.plenaryVote"
-                @hidelink="true"
+                :@hidevotelink="true"
             ></x-vote-card>
 
             <!-- PER FRACTION -->
@@ -274,3 +275,9 @@ pagination:
         </p>
     </div>
 </section>
+
+<style>
+    h3 {
+        margin-top: 1rem;
+    }
+</style>
