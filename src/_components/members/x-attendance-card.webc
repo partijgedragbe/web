@@ -1,8 +1,9 @@
 <div class="card flex-col gap-small padded">
     <p class="subtitle uppercase" data-i18n="voteParticipation">Stemdeelname</p>
-
-    <x-metric-card :@value="votes">
-        <span webc:nokeep @text="'/ ' + total"></span>
+    <x-metric-card 
+        :@value="votes" 
+        :@unit="'/ ' + total"
+    >
         <span data-i18n="votes">stemmingen</span>
     </x-metric-card>
 

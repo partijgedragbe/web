@@ -1,6 +1,9 @@
 <div class="stat-metric">
     <span class="metric-card__number" @text="value"></span>
-    <span class="metric-card__unit"><slot></slot></span>
+    <span class="metric-card__unit">
+        <span @text="unit"></span>
+        <slot></slot>
+    </span>
 </div>
 
 <style webc:scoped>
